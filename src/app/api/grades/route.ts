@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createGrade, listGrades } from "@/db/raport.ts";
-import { syncOptionalOperator } from "@/lib/api-sync.ts";
 import { gradeInputSchema } from "@/lib/validation.ts";
 import type { SemesterType } from "@/types/raport";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
@@ -40,7 +41,6 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    await syncOptionalOperator(request);
     const body = await request.json();
     const parsed = gradeInputSchema.safeParse(body);
 

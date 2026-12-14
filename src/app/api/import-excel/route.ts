@@ -1,7 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
-import { syncOptionalOperator } from "@/lib/api-sync.ts";
 import { importExcelWorkbook } from "@/lib/excel-importer.ts";
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15 MB
@@ -18,7 +17,6 @@ const SAMPLE_FILES: Record<string, string> = {
 
 export async function POST(request: NextRequest) {
   try {
-    await syncOptionalOperator(request);
     const contentType = request.headers.get("content-type") || "";
 
     let buffer: Buffer;

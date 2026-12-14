@@ -7,11 +7,12 @@ import {
   listKokurikulerScores,
   upsertKokurikulerScore,
 } from "@/db/raport.ts";
-import { syncOptionalOperator } from "@/lib/api-sync.ts";
 import {
   kokurikulerProgramSchema,
   kokurikulerScoreSchema,
 } from "@/lib/validation.ts";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
@@ -48,7 +49,6 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    await syncOptionalOperator(request);
     const body = await request.json();
     const parsed = kokurikulerProgramSchema.safeParse(body);
     if (!parsed.success) {
@@ -82,7 +82,6 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
-    await syncOptionalOperator(request);
     const body = await request.json();
     const parsed = kokurikulerScoreSchema.safeParse(body);
     if (!parsed.success) {
@@ -113,7 +112,6 @@ export async function PUT(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    await syncOptionalOperator(request);
     const { searchParams } = new URL(request.url);
     const scoreIdParam = searchParams.get("scoreId");
 

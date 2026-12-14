@@ -1,7 +1,9 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { getSchoolSettings, updateSchoolSettings } from "@/db/raport.ts";
-import { syncOptionalOperator } from "@/lib/api-sync.ts";
 import { schoolSettingsInputSchema } from "@/lib/validation.ts";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
@@ -18,8 +20,14 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
-    await syncOptionalOperator(request);
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json(
+        { success: false, message: "Format permintaan tidak valid." },
+        { status: 400 }
+      );
+    }
+
     const parsed = schoolSettingsInputSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -34,6 +42,8 @@ export async function PUT(request: NextRequest) {
     }
 
     const updated = await updateSchoolSettings(parsed.data);
+    revalidatePath("/", "layout");
+    revalidatePath("/pengaturan");
     return NextResponse.json({
       success: true,
       message: "Profil sekolah berhasil diperbarui.",

@@ -5,11 +5,12 @@ import {
   listStudentExtracurriculars,
   saveStudentExtracurriculars,
 } from "@/db/raport.ts";
-import { syncOptionalOperator } from "@/lib/api-sync.ts";
 import {
   extracurricularBankSchema,
   studentExtracurricularsSchema,
 } from "@/lib/validation.ts";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
@@ -51,7 +52,6 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    await syncOptionalOperator(request);
     const body = await request.json();
     const parsed = extracurricularBankSchema.safeParse(body);
     if (!parsed.success) {
@@ -86,7 +86,6 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
-    await syncOptionalOperator(request);
     const body = await request.json();
     const parsed = studentExtracurricularsSchema.safeParse(body);
     if (!parsed.success) {

@@ -6,6 +6,8 @@ type RouteContext = {
   params: Promise<{ studentId: string }>;
 };
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: NextRequest, { params }: RouteContext) {
   try {
     const { studentId } = await params;

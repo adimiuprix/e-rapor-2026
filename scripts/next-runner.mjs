@@ -1,5 +1,17 @@
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
+import dotenv from "dotenv";
+
+const envPath = path.resolve(process.cwd(), ".env");
+if (fs.existsSync(envPath)) {
+  const parsed = dotenv.parse(fs.readFileSync(envPath));
+  for (const [key, value] of Object.entries(parsed)) {
+    if (value.trim() !== "") {
+      process.env[key] = value;
+    }
+  }
+}
 
 const args = process.argv.slice(2);
 const mode = args[0] === "start" ? "start" : "dev";

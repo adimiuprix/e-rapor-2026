@@ -80,19 +80,6 @@ function mapSchoolSettings(r: PrismaSchoolSettings): SchoolSettingsDTO {
   };
 }
 
-export async function getOrCreateUser(uid: string, email: string) {
-  try {
-    return await prisma.user.upsert({
-      where: { uid },
-      update: { email },
-      create: { uid, email },
-    });
-  } catch (error) {
-    console.error("Database user upsert failed:", error);
-    throw new Error("Gagal menyinkronkan data pengguna.", { cause: error });
-  }
-}
-
 export async function ensureCurriculumSeeds(): Promise<void> {
   try {
     const existingSubject = await prisma.subject.findFirst({

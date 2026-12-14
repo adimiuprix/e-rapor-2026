@@ -1,10 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { onAuthStateChanged, type User } from "firebase/auth";
-import { getFirebaseAuth, logOut, signInWithGoogle } from "@/lib/firebase.ts";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
+const LAST_ROUTE_KEY = "eraport:last-route";
+const RESTORABLE_PREFIXES = [
+  "/pengaturan",
+  "/guru",
+  "/murid",
+  "/mapel",
+  "/nilai",
+  "/kokurikuler",
+  "/legger",
+  "/raport",
+  "/import",
+];
+
+function isValidRestorableRoute(route: string): boolean {
+  if (!route.startsWith("/") || route.startsWith("//")) return false;
+  const pathOnly = route.split(/[?#]/)[0] ?? "";
+  return RESTORABLE_PREFIXES.some(
+    (prefix) => pathOnly === prefix || pathOnly.startsWith(`${prefix}/`)
+  );
+}
 
 interface AppShellProps {
   schoolName?: string;
@@ -92,27 +111,81 @@ export default function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [operatorUser, setOperatorUser] = useState<User | null>(null);
-  const [authError, setAuthError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const auth = getFirebaseAuth();
-    if (!auth) return;
-    try {
-      const unsub = onAuthStateChanged(auth, (user) => {
-        setOperatorUser(user);
-      });
-      return () => unsub();
-    } catch {
-      return undefined;
-    }
-  }, []);
+  const [isRestoringRoute, setIsRestoringRoute] = useState(false);
+  const initialRestoreCheckedRef = useRef(false);
+  const isRestoringRouteRef = useRef(false);
 
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!initialRestoreCheckedRef.current) {
+      initialRestoreCheckedRef.current = true;
+      if (pathname === "/" && !window.location.search) {
+        try {
+          const saved = window.sessionStorage.getItem(LAST_ROUTE_KEY);
+          if (saved && saved !== "/" && isValidRestorableRoute(saved)) {
+            isRestoringRouteRef.current = true;
+            setIsRestoringRoute(true);
+            router.replace(saved);
+            return;
+          }
+        } catch {
+          // Ignore storage access errors
+        }
+      }
+    }
+
+    if (pathname !== "/") {
+      isRestoringRouteRef.current = false;
+      setIsRestoringRoute(false);
+    } else if (isRestoringRouteRef.current) {
+      return;
+    }
+
+    try {
+      const current = `${window.location.pathname}${window.location.search}`;
+      if (current === "/" || isValidRestorableRoute(current)) {
+        window.sessionStorage.setItem(LAST_ROUTE_KEY, current);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [pathname, router]);
+
+  useEffect(() => {
+    if (!isRestoringRoute) return;
+    const timer = window.setTimeout(() => {
+      isRestoringRouteRef.current = false;
+      setIsRestoringRoute(false);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [isRestoringRoute]);
+
+  useEffect(() => {
+    const saveCurrentRoute = () => {
+      if (isRestoringRouteRef.current) return;
+      try {
+        const current = `${window.location.pathname}${window.location.search}`;
+        if (current === "/" || isValidRestorableRoute(current)) {
+          window.sessionStorage.setItem(LAST_ROUTE_KEY, current);
+        }
+      } catch {
+        // Ignore storage access errors
+      }
+    };
+
+    window.addEventListener("beforeunload", saveCurrentRoute);
+    window.addEventListener("popstate", saveCurrentRoute);
+    return () => {
+      window.removeEventListener("beforeunload", saveCurrentRoute);
+      window.removeEventListener("popstate", saveCurrentRoute);
+    };
+  }, []);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -125,21 +198,16 @@ export default function AppShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
 
-  const handleGoogleConnect = async () => {
-    setAuthError(null);
-    try {
-      await signInWithGoogle();
-    } catch {
-      setAuthError("Gagal menghubungkan akun Google.");
+  const handleNavClick = (href: string) => {
+    setMobileOpen(false);
+    if (href === "/") {
+      isRestoringRouteRef.current = false;
+      setIsRestoringRoute(false);
     }
-  };
-
-  const handleDisconnect = async () => {
-    setAuthError(null);
     try {
-      await logOut();
+      window.sessionStorage.setItem(LAST_ROUTE_KEY, href);
     } catch {
-      setAuthError("Gagal keluar dari sesi Google.");
+      // Ignore storage access errors
     }
   };
 
@@ -172,7 +240,7 @@ export default function AppShell({
         <div className="h-16 px-4 border-b border-neutral-200 flex items-center justify-between gap-3">
           <Link
             href="/"
-            onClick={() => setMobileOpen(false)}
+            onClick={() => handleNavClick("/")}
             className="flex items-center gap-2.5 text-neutral-900 font-bold tracking-tight whitespace-nowrap shrink-0 overflow-hidden"
           >
             <span className="w-8 h-8 rounded-lg bg-blue-800 text-white flex items-center justify-center text-sm shrink-0">
@@ -219,7 +287,7 @@ export default function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setMobileOpen(false)}
+                onClick={() => handleNavClick(item.href)}
                 aria-current={active ? "page" : undefined}
                 title={sidebarCollapsed ? item.label : undefined}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
@@ -257,33 +325,6 @@ export default function AppShell({
               Semester {activeSemester} · {academicYear}
             </p>
           </div>
-
-          {operatorUser ? (
-            <div className="pt-2 border-t border-neutral-100 flex items-center justify-between gap-2 text-xs">
-              <span className="text-neutral-600 truncate">
-                {operatorUser.email ?? "Akun Google"}
-              </span>
-              <button
-                type="button"
-                onClick={handleDisconnect}
-                className="text-neutral-500 hover:text-red-700 font-medium whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Keluar
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={handleGoogleConnect}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-50 transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <i className="fa-brands fa-google text-[11px]" aria-hidden="true" />
-              <span>Hubungkan Akun Google</span>
-            </button>
-          )}
-          {authError && (
-            <p className="text-[11px] text-red-600">{authError}</p>
-          )}
         </div>
       </aside>
 
@@ -339,7 +380,14 @@ export default function AppShell({
         </header>
 
         <main className="flex-1 p-6 lg:p-8 max-w-6xl w-full mx-auto print:p-0 print:max-w-none">
-          {children}
+          {isRestoringRoute ? (
+            <div className="space-y-6 animate-pulse">
+              <div className="h-24 bg-white border border-neutral-200 rounded-xl" />
+              <div className="h-64 bg-white border border-neutral-200 rounded-xl" />
+            </div>
+          ) : (
+            children
+          )}
         </main>
       </div>
     </div>

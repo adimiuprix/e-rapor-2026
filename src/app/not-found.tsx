@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 export default function NotFoundPage() {
@@ -15,6 +17,13 @@ export default function NotFoundPage() {
         </p>
         <Link
           href="/"
+          onClick={() => {
+            try {
+              window.sessionStorage.setItem("eraport:last-route", "/");
+            } catch {
+              // Ignore storage access errors
+            }
+          }}
           className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-blue-800 text-white hover:bg-blue-900 transition-colors"
         >
           <i className="fa-solid fa-arrow-left text-xs" aria-hidden="true" />

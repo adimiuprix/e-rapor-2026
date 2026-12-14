@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { deleteTeacher, updateTeacher } from "@/db/raport.ts";
-import { syncOptionalOperator } from "@/lib/api-sync.ts";
 import { teacherInputSchema } from "@/lib/validation.ts";
 
 type RouteContext = {
@@ -9,7 +8,6 @@ type RouteContext = {
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
-    await syncOptionalOperator(request);
     const { id } = await params;
     const teacherId = Number(id);
     if (!Number.isInteger(teacherId) || teacherId <= 0) {
@@ -52,9 +50,8 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteContext) {
+export async function DELETE(_request: NextRequest, { params }: RouteContext) {
   try {
-    await syncOptionalOperator(request);
     const { id } = await params;
     const teacherId = Number(id);
     if (!Number.isInteger(teacherId) || teacherId <= 0) {

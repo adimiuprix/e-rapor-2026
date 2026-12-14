@@ -3,8 +3,9 @@ import {
   getAttendanceSummary,
   upsertAttendanceSummary,
 } from "@/db/raport.ts";
-import { syncOptionalOperator } from "@/lib/api-sync.ts";
 import { attendanceInputSchema } from "@/lib/validation.ts";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
@@ -49,7 +50,6 @@ export async function GET(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
-    await syncOptionalOperator(request);
     const body = await request.json();
     const parsed = attendanceInputSchema.safeParse(body);
 

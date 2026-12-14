@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listSubjects, upsertSubject } from "@/db/raport.ts";
-import { syncOptionalOperator } from "@/lib/api-sync.ts";
 import { subjectInputSchema } from "@/lib/validation.ts";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
@@ -18,7 +19,6 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
-    await syncOptionalOperator(request);
     const body = await request.json();
     const parsed = subjectInputSchema.safeParse(body);
     if (!parsed.success) {

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createTeacher, listTeachers } from "@/db/raport.ts";
-import { syncOptionalOperator } from "@/lib/api-sync.ts";
 import { teacherInputSchema } from "@/lib/validation.ts";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
@@ -16,7 +17,6 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    await syncOptionalOperator(request);
     const body = await request.json();
     const parsed = teacherInputSchema.safeParse(body);
 

@@ -7,15 +7,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id        Int       @id @default(autoincrement())
-  uid       String    @unique
-  email     String
-  createdAt DateTime? @default(now()) @map("created_at")
-
-  @@map("users")
-}
-
 model SchoolSettings {
   id                  Int       @id @default(autoincrement())
   schoolName          String    @map("school_name")
