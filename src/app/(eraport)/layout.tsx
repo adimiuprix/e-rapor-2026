@@ -40,7 +40,7 @@ export default async function EraportLayout({
 
   return (
     <AppShell
-      schoolName={school.schoolName}
+      schoolName={school.schoolName || "e-Raport SD"}
       activeSemester={school.activeSemester}
       academicYear={school.academicYear}
     >

@@ -117,31 +117,33 @@ export async function getSchoolSettings(): Promise<SchoolSettingsDTO> {
       return mapSchoolSettings(existing);
     }
 
-    const inserted = await prisma.schoolSettings.create({
-      data: {
-        schoolName: "SD Negeri 1 Nusantara",
-        npsn: "20516848",
-        address: "Jl. Pendidikan No. 12, Malang, Jawa Timur",
-        street: "Jl. Pendidikan No. 12",
-        village: "Slamet",
-        district: "Tumpang",
-        regency: "Malang",
-        province: "Jawa Timur",
-        postalCode: "65156",
-        phase: "A",
-        className: "1 (satu)",
-        homeroomTeacherName: "Ida Suryani, S.Pd.",
-        homeroomTeacherNip: "198605122014022001",
-        reportPlace: "Tumpang",
-        reportDate: "20 Desember 2025",
-        principalName: "Drs. Hendra Wijaya, M.Pd.",
-        principalNip: "196804121994031005",
-        academicYear: "2025-2026",
-        activeSemester: "Ganjil",
-      },
-    });
-
-    return mapSchoolSettings(inserted);
+    return {
+      id: 0,
+      schoolName: "",
+      npsn: "",
+      address: "",
+      street: "",
+      rt: "",
+      rw: "",
+      dusun: "",
+      village: "",
+      district: "",
+      regency: "",
+      province: "",
+      postalCode: "",
+      website: "",
+      email: "",
+      phase: "A",
+      className: "1 (satu)",
+      homeroomTeacherName: "",
+      homeroomTeacherNip: "",
+      reportPlace: "",
+      reportDate: "",
+      principalName: "",
+      principalNip: "",
+      academicYear: "2025-2026",
+      activeSemester: "Ganjil",
+    };
   } catch (error) {
     console.error("Failed to load school settings:", error);
     throw new Error("Gagal memuat pengaturan sekolah.", { cause: error });
@@ -152,39 +154,47 @@ export async function updateSchoolSettings(
   input: Omit<SchoolSettingsDTO, "id">
 ): Promise<SchoolSettingsDTO> {
   try {
-    const current = await getSchoolSettings();
-    const updated = await prisma.schoolSettings.update({
-      where: { id: current.id },
-      data: {
-        schoolName: input.schoolName,
-        npsn: input.npsn,
-        address: input.address,
-        street: input.street,
-        rt: input.rt,
-        rw: input.rw,
-        dusun: input.dusun,
-        village: input.village,
-        district: input.district,
-        regency: input.regency,
-        province: input.province,
-        postalCode: input.postalCode,
-        website: input.website,
-        email: input.email,
-        phase: input.phase,
-        className: input.className,
-        homeroomTeacherName: input.homeroomTeacherName,
-        homeroomTeacherNip: input.homeroomTeacherNip,
-        reportPlace: input.reportPlace,
-        reportDate: input.reportDate,
-        principalName: input.principalName,
-        principalNip: input.principalNip,
-        academicYear: input.academicYear,
-        activeSemester: input.activeSemester,
-        updatedAt: new Date(),
-      },
+    const existing = await prisma.schoolSettings.findFirst({
+      orderBy: { id: "asc" },
+      select: { id: true },
     });
 
-    return mapSchoolSettings(updated);
+    const data = {
+      schoolName: input.schoolName,
+      npsn: input.npsn,
+      address: input.address,
+      street: input.street,
+      rt: input.rt,
+      rw: input.rw,
+      dusun: input.dusun,
+      village: input.village,
+      district: input.district,
+      regency: input.regency,
+      province: input.province,
+      postalCode: input.postalCode,
+      website: input.website,
+      email: input.email,
+      phase: input.phase,
+      className: input.className,
+      homeroomTeacherName: input.homeroomTeacherName,
+      homeroomTeacherNip: input.homeroomTeacherNip,
+      reportPlace: input.reportPlace,
+      reportDate: input.reportDate,
+      principalName: input.principalName,
+      principalNip: input.principalNip,
+      academicYear: input.academicYear,
+      activeSemester: input.activeSemester,
+      updatedAt: new Date(),
+    };
+
+    const saved = existing
+      ? await prisma.schoolSettings.update({
+          where: { id: existing.id },
+          data,
+        })
+      : await prisma.schoolSettings.create({ data });
+
+    return mapSchoolSettings(saved);
   } catch (error) {
     console.error("Failed to update school settings:", error);
     throw new Error("Gagal menyimpan pengaturan sekolah.", { cause: error });

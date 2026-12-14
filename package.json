@@ -9,7 +9,11 @@
     "start": "node scripts/next-runner.mjs start",
     "clean": "rm -rf .next out dist server.js",
     "lint": "npx next typegen && tsc --noEmit",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:seed": "tsx prisma/seed.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
