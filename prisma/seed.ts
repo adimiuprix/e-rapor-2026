@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import curriculumSeed from "../src/db/curriculum-seed.json";
+import learningObjectivesSeed from "../src/db/learning-objectives-seed.json";
 
 const prisma = new PrismaClient();
 
@@ -60,6 +61,44 @@ async function main() {
     );
   } else {
     console.log("Skipped extracurricular_bank seed (already exists).");
+  }
+
+  const existingObjectives = await prisma.learningObjective.findMany({
+    select: {
+      subjectCode: true,
+      gradeLevel: true,
+      semester: true,
+      religion: true,
+      tpNumber: true,
+    },
+  });
+  const existingKeys = new Set(
+    existingObjectives.map(
+      (o) =>
+        `${o.subjectCode}|${o.gradeLevel}|${o.semester}|${o.religion}|${o.tpNumber}`
+    )
+  );
+  const missingObjectives = learningObjectivesSeed.filter(
+    (item) =>
+      !existingKeys.has(
+        `${item.subjectCode}|${item.gradeLevel}|${item.semester}|${item.religion}|${item.tpNumber}`
+      )
+  );
+
+  if (missingObjectives.length > 0) {
+    let inserted = 0;
+    for (let i = 0; i < missingObjectives.length; i += 200) {
+      const batch = missingObjectives.slice(i, i + 200);
+      const res = await prisma.learningObjective.createMany({ data: batch });
+      inserted += res.count;
+    }
+    console.log(
+      `Seeded learning_objectives (${inserted} new rows from Excel TP bank).`
+    );
+  } else {
+    console.log(
+      `Skipped learning_objectives seed (${existingObjectives.length} rows already present).`
+    );
   }
 }
 

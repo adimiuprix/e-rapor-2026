@@ -5,6 +5,7 @@ import type {
   Student as PrismaStudent,
 } from "@prisma/client";
 import curriculumSeed from "./curriculum-seed.json";
+import learningObjectivesSeed from "./learning-objectives-seed.json";
 import { prisma } from "./index.ts";
 import {
   buildCompetencyDescription,
@@ -100,6 +101,18 @@ export async function ensureCurriculumSeeds(): Promise<void> {
       await prisma.extracurricularBank.createMany({
         data: curriculumSeed.extracurricularBank,
       });
+    }
+
+    const existingObjectives = await prisma.learningObjective.findFirst({
+      select: { id: true },
+    });
+
+    if (!existingObjectives && learningObjectivesSeed.length > 0) {
+      for (let i = 0; i < learningObjectivesSeed.length; i += 200) {
+        await prisma.learningObjective.createMany({
+          data: learningObjectivesSeed.slice(i, i + 200),
+        });
+      }
     }
   } catch (error) {
     console.error("Failed to seed curriculum defaults:", error);
@@ -492,6 +505,7 @@ export async function listLearningObjectives(filters?: {
   religion?: string;
 }): Promise<LearningObjectiveDTO[]> {
   try {
+    await ensureCurriculumSeeds();
     const where: Prisma.LearningObjectiveWhereInput = {};
     if (filters?.subjectCode) where.subjectCode = filters.subjectCode;
     if (filters?.gradeLevel) where.gradeLevel = filters.gradeLevel;
