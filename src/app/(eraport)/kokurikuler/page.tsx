@@ -6,8 +6,6 @@ import { formatApiErrorMessage } from "@/lib/api-error.ts";
 import {
   buildKokurikulerNarrative,
   getDisplayCallName,
-  KOKURIKULER_DIMENSIONS,
-  KOKURIKULER_TYPES,
 } from "@/lib/raport-engine.ts";
 import type {
   ExtracurricularBankDTO,
@@ -42,6 +40,8 @@ export default function KokurikulerPage() {
   const [programs, setPrograms] = useState<KokurikulerProgramDTO[]>([]);
   const [scores, setScores] = useState<KokurikulerScoreDTO[]>([]);
   const [bank, setBank] = useState<ExtracurricularBankDTO[]>([]);
+  const [dimensionOptions, setDimensionOptions] = useState<string[]>([]);
+  const [programTypeOptions, setProgramTypeOptions] = useState<string[]>([]);
 
   const [initialLoading, setInitialLoading] = useState(true);
   const [initialLoaded, setInitialLoaded] = useState(false);
@@ -54,8 +54,8 @@ export default function KokurikulerPage() {
   // Add Program Form
   const [progOpen, setProgOpen] = useState(false);
   const [progForm, setProgForm] = useState({
-    dimension: KOKURIKULER_DIMENSIONS[0],
-    programType: KOKURIKULER_TYPES[0],
+    dimension: "",
+    programType: "",
     theme: "",
     aspect: "",
     criteriaVeryGood: "",
@@ -67,9 +67,7 @@ export default function KokurikulerPage() {
 
   // Student Kokurikuler Score Form
   const [selectedProgramId, setSelectedProgramId] = useState<string>("");
-  const [kokoDimension, setKokoDimension] = useState<string>(
-    KOKURIKULER_DIMENSIONS[0]
-  );
+  const [kokoDimension, setKokoDimension] = useState<string>("");
   const [kokoAspect, setKokoAspect] = useState<string>("");
   const [kokoLevel, setKokoLevel] = useState<KokurikulerLevelType>("Baik");
   const [kokoNarrative, setKokoNarrative] = useState<string>("");
@@ -114,6 +112,14 @@ export default function KokurikulerPage() {
         koRes.ok && koJson?.success
           ? ((koJson.data?.programs ?? []) as KokurikulerProgramDTO[])
           : [];
+      const loadedDimensions =
+        koRes.ok && koJson?.success
+          ? ((koJson.data?.dimensions ?? []) as string[])
+          : [];
+      const loadedTypes =
+        koRes.ok && koJson?.success
+          ? ((koJson.data?.programTypes ?? []) as string[])
+          : [];
       const loadedBank =
         ekRes.ok && ekJson?.success
           ? ((ekJson.data?.bank ?? []) as ExtracurricularBankDTO[])
@@ -121,15 +127,25 @@ export default function KokurikulerPage() {
 
       setStudents(loadedStudents);
       setPrograms(loadedPrograms);
+      setDimensionOptions(loadedDimensions);
+      setProgramTypeOptions(loadedTypes);
       setBank(loadedBank);
       setSelectedStudentId(loadedStudents[0] ? String(loadedStudents[0].id) : "");
       setSemester(school?.activeSemester === "Genap" ? "Genap" : "Ganjil");
       setAcademicYear(school?.academicYear || "2025-2026");
 
+      setProgForm((prev) => ({
+        ...prev,
+        dimension: prev.dimension || loadedDimensions[0] || "",
+        programType: prev.programType || loadedTypes[0] || "",
+      }));
+
       if (loadedPrograms[0]) {
         setSelectedProgramId(String(loadedPrograms[0].id));
         setKokoDimension(loadedPrograms[0].dimension);
         setKokoAspect(loadedPrograms[0].aspect);
+      } else if (loadedDimensions[0]) {
+        setKokoDimension(loadedDimensions[0]);
       }
 
       setInitialLoaded(true);
@@ -253,8 +269,8 @@ export default function KokurikulerPage() {
       setKokoAspect(created.aspect);
       setProgOpen(false);
       setProgForm({
-        dimension: KOKURIKULER_DIMENSIONS[0],
-        programType: KOKURIKULER_TYPES[0],
+        dimension: dimensionOptions[0] ?? "",
+        programType: programTypeOptions[0] ?? "",
         theme: "",
         aspect: "",
         criteriaVeryGood: "",
@@ -618,7 +634,7 @@ export default function KokurikulerPage() {
                   }
                   className="w-full px-3 py-2 text-xs bg-white border border-neutral-200 rounded-lg"
                 >
-                  {KOKURIKULER_DIMENSIONS.map((d) => (
+                  {dimensionOptions.map((d) => (
                     <option key={d} value={d}>
                       {d}
                     </option>
@@ -636,7 +652,7 @@ export default function KokurikulerPage() {
                   }
                   className="w-full px-3 py-2 text-xs bg-white border border-neutral-200 rounded-lg"
                 >
-                  {KOKURIKULER_TYPES.map((t) => (
+                  {programTypeOptions.map((t) => (
                     <option key={t} value={t}>
                       {t}
                     </option>
@@ -760,7 +776,7 @@ export default function KokurikulerPage() {
                 onChange={(e) => setKokoDimension(e.target.value)}
                 className="w-full px-3 py-2 text-sm bg-white border border-neutral-200 rounded-lg"
               >
-                {KOKURIKULER_DIMENSIONS.map((d) => (
+                {dimensionOptions.map((d) => (
                   <option key={d} value={d}>
                     {d}
                   </option>

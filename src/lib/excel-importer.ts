@@ -5,13 +5,44 @@ import { prisma } from "@/db/index.ts";
 import {
   buildCompetencyDescription,
   computeTpScore,
-  DEFAULT_SUBJECTS,
   getDisplayCallName,
   normalizeReligion,
   parseGradeLevel,
   scoreToPredicate,
 } from "@/lib/raport-engine.ts";
 import type { SemesterType, SubjectCategoryType } from "@/types/raport";
+
+interface WorkbookSubjectSpec {
+  code: string;
+  sheetName: string;
+  nameCell: string;
+  shortCell?: string;
+  fallbackName: string;
+  fallbackShortName: string;
+  category: SubjectCategoryType;
+  subGroup: string;
+  sortOrder: number;
+  defaultActive: boolean;
+}
+
+const WORKBOOK_SUBJECT_LAYOUT: WorkbookSubjectSpec[] = [
+  { code: "AGM", sheetName: "AGM", nameCell: "C3", shortCell: "G3", fallbackName: "Pendidikan Agama dan Budi Pekerti", fallbackShortName: "PAI", category: "Wajib", subGroup: "", sortOrder: 1, defaultActive: true },
+  { code: "PP", sheetName: "PP", nameCell: "C4", shortCell: "G4", fallbackName: "Pendidikan Pancasila", fallbackShortName: "P. Panc", category: "Wajib", subGroup: "", sortOrder: 2, defaultActive: true },
+  { code: "BIN", sheetName: "BIN", nameCell: "C5", shortCell: "G5", fallbackName: "Bahasa Indonesia", fallbackShortName: "B. Ind", category: "Wajib", subGroup: "", sortOrder: 3, defaultActive: true },
+  { code: "MAT", sheetName: "MAT", nameCell: "C6", shortCell: "G6", fallbackName: "Matematika", fallbackShortName: "Mat", category: "Wajib", subGroup: "", sortOrder: 4, defaultActive: true },
+  { code: "IPAS", sheetName: "IPAS", nameCell: "C7", shortCell: "G7", fallbackName: "Ilmu Pengetahuan Alam dan Sosial", fallbackShortName: "IPAS", category: "Wajib", subGroup: "", sortOrder: 5, defaultActive: true },
+  { code: "PJOK", sheetName: "PJOK", nameCell: "C12", shortCell: "G12", fallbackName: "Pendidikan Jasmani, Olahraga, dan Kesehatan", fallbackShortName: "PJOK", category: "Wajib", subGroup: "", sortOrder: 6, defaultActive: true },
+  { code: "SMUSIK", sheetName: "SMUSIK", nameCell: "C9", shortCell: "G9", fallbackName: "Seni Musik", fallbackShortName: "Musik", category: "Wajib", subGroup: "Seni (Pilihan)", sortOrder: 7, defaultActive: true },
+  { code: "STARI", sheetName: "STARI", nameCell: "C10", shortCell: "G10", fallbackName: "Seni Tari", fallbackShortName: "Tari", category: "Wajib", subGroup: "Seni (Pilihan)", sortOrder: 8, defaultActive: true },
+  { code: "SRUPA", sheetName: "SRUPA", nameCell: "C11", shortCell: "G11", fallbackName: "Seni Rupa", fallbackShortName: "Rupa", category: "Wajib", subGroup: "Seni (Pilihan)", sortOrder: 9, defaultActive: true },
+  { code: "BING", sheetName: "BING", nameCell: "C13", shortCell: "G13", fallbackName: "Bahasa Inggris", fallbackShortName: "B. Ing", category: "Wajib", subGroup: "", sortOrder: 10, defaultActive: true },
+  { code: "KKA", sheetName: "KKA", nameCell: "C14", shortCell: "G14", fallbackName: "Koding dan Kecerdasan Artifisial", fallbackShortName: "KKA", category: "Pilihan", subGroup: "", sortOrder: 11, defaultActive: true },
+  { code: "BJW", sheetName: "BJW", nameCell: "C17", shortCell: "G17", fallbackName: "Bahasa Daerah", fallbackShortName: "B. Daerah", category: "Muatan Lokal", subGroup: "", sortOrder: 12, defaultActive: true },
+  { code: "MULOK2", sheetName: "Mulok2", nameCell: "C18", shortCell: "G18", fallbackName: "Mulok 2", fallbackShortName: "Mulok 2", category: "Muatan Lokal", subGroup: "", sortOrder: 13, defaultActive: false },
+  { code: "MULOK3", sheetName: "Mulok3", nameCell: "C19", shortCell: "G19", fallbackName: "Mulok 3", fallbackShortName: "Mulok 3", category: "Muatan Lokal", subGroup: "", sortOrder: 14, defaultActive: false },
+  { code: "MULOK4", sheetName: "Mulok4", nameCell: "C20", shortCell: "G20", fallbackName: "Mulok 4", fallbackShortName: "Mulok 4", category: "Muatan Lokal", subGroup: "", sortOrder: 15, defaultActive: false },
+  { code: "MULOK5", sheetName: "Mulok5", nameCell: "C21", shortCell: "G21", fallbackName: "Mulok 5", fallbackShortName: "Mulok 5", category: "Muatan Lokal", subGroup: "", sortOrder: 16, defaultActive: false },
+];
 
 export interface ExcelImportSummary {
   fileType: "aplikasi_v14" | "deskripsi_ekskul" | "unknown";
@@ -288,10 +319,20 @@ export async function importExcelWorkbook(
 
   const warnings: string[] = [];
 
-  await prisma.subject.createMany({
-    data: DEFAULT_SUBJECTS,
-    skipDuplicates: true,
-  });
+  // Pre-read KKTP defaults from KKTP sheet so imported subjects inherit workbook thresholds
+  const kktpSheet = sheets.get("KKTP");
+  let globalKktpMin = 70;
+  let globalKktpMax = 85;
+  if (kktpSheet) {
+    const rawMin = parseNum(cell(kktpSheet, "K3"));
+    const rawMax = parseNum(cell(kktpSheet, "L3"));
+    if (rawMin !== null && rawMin >= 40 && rawMin <= 95) {
+      globalKktpMin = Math.round(rawMin);
+    }
+    if (rawMax !== null && rawMax > globalKktpMin && rawMax <= 100) {
+      globalKktpMax = Math.round(rawMax);
+    }
+  }
 
   // 1. Sekolah ID
   const sekolahSheet = sheets.get("Sekolah ID");
@@ -396,46 +437,82 @@ export async function importExcelWorkbook(
     }
   }
 
-  // 2. Mapel custom names (Mulok)
+  // 2. Mapel & subject sheets -> upsert dynamically from workbook
   const mapelSheet = sheets.get("Mapel");
+  const existingSubjects = await prisma.subject.findMany();
+  const existingByCode = new Map(existingSubjects.map((s) => [s.code, s]));
   let subjectsUpdated = 0;
-  if (mapelSheet) {
-    const mulokMap: { code: string; cellRef: string; defaultActive: boolean }[] = [
-      { code: "BJW", cellRef: "C17", defaultActive: true },
-      { code: "MULOK2", cellRef: "C18", defaultActive: false },
-      { code: "MULOK3", cellRef: "C19", defaultActive: false },
-      { code: "MULOK4", cellRef: "C20", defaultActive: false },
-      { code: "MULOK5", cellRef: "C21", defaultActive: false },
-    ];
-    for (const m of mulokMap) {
-      const customName = cell(mapelSheet, m.cellRef);
-      if (customName) {
-        const isGeneric = /^mulok\s*[2-5]$/i.test(customName);
-        await prisma.subject.updateMany({
-          where: { code: m.code },
-          data: {
-            name: customName,
-            shortName: customName.slice(0, 20),
-            isActive: m.defaultActive || !isGeneric,
-          },
-        });
-        subjectsUpdated++;
-      }
-    }
+
+  for (const spec of WORKBOOK_SUBJECT_LAYOUT) {
+    const existing = existingByCode.get(spec.code);
+    const scoreSheet = sheets.get(spec.sheetName);
+    const mapelName = mapelSheet ? cell(mapelSheet, spec.nameCell) : "";
+    const sheetTitle = scoreSheet ? cell(scoreSheet, "A2") : "";
+    const resolvedName =
+      mapelName || existing?.name || sheetTitle || spec.fallbackName;
+
+    const mapelShort =
+      mapelSheet && spec.shortCell ? cell(mapelSheet, spec.shortCell) : "";
+    const resolvedShort =
+      mapelShort ||
+      existing?.shortName ||
+      resolvedName.slice(0, 20) ||
+      spec.fallbackShortName;
+
+    const isMulokSlot = /^MULOK[2-5]$/.test(spec.code);
+    const isGenericMulok = /^mulok\s*[2-5]$/i.test(resolvedName);
+    const resolvedActive = isMulokSlot
+      ? !isGenericMulok
+      : existing
+        ? existing.isActive
+        : spec.defaultActive;
+
+    const shouldUpsert = Boolean(mapelName || scoreSheet || !existing);
+    if (!shouldUpsert) continue;
+
+    await prisma.subject.upsert({
+      where: { code: spec.code },
+      update: {
+        name: resolvedName,
+        shortName: resolvedShort,
+        isActive: resolvedActive,
+        defaultKktpMin: existing?.defaultKktpMin ?? globalKktpMin,
+        defaultKktpMax: existing?.defaultKktpMax ?? globalKktpMax,
+      },
+      create: {
+        code: spec.code,
+        name: resolvedName,
+        shortName: resolvedShort,
+        category: spec.category,
+        subGroup: spec.subGroup,
+        sortOrder: spec.sortOrder,
+        isActive: resolvedActive,
+        defaultKktpMin: globalKktpMin,
+        defaultKktpMax: globalKktpMax,
+      },
+    });
+    subjectsUpdated++;
   }
 
-  // 3. KKTP defaults
-  const kktpSheet = sheets.get("KKTP");
-  let globalKktpMin = 70;
-  let globalKktpMax = 85;
-  if (kktpSheet) {
-    const rawMin = parseNum(cell(kktpSheet, "K3"));
-    const rawMax = parseNum(cell(kktpSheet, "L3"));
-    if (rawMin !== null && rawMin >= 40 && rawMin <= 95) {
-      globalKktpMin = Math.round(rawMin);
-    }
-    if (rawMax !== null && rawMax > globalKktpMin && rawMax <= 100) {
-      globalKktpMax = Math.round(rawMax);
+  // Sync custom extracurricular names listed on Mapel sheet (C24..C31) into bank if missing
+  if (mapelSheet) {
+    for (let row = 24; row <= 31; row++) {
+      const ekskulName = cell(mapelSheet, `C${row}`);
+      if (!ekskulName || /^pilihan\s*\d+$/i.test(ekskulName)) continue;
+      const existingBank = await prisma.extracurricularBank.findFirst({
+        where: { name: ekskulName },
+        select: { id: true },
+      });
+      if (!existingBank) {
+        await prisma.extracurricularBank.create({
+          data: {
+            name: ekskulName,
+            predicate: "A",
+            description: `Sangat baik dan aktif mengikuti kegiatan ${ekskulName}.`,
+            isDefault: row === 24,
+          },
+        });
+      }
     }
   }
 
@@ -613,29 +690,10 @@ export async function importExcelWorkbook(
   const subjectByCode = new Map(allSubjects.map((s) => [s.code, s]));
 
   // 6. Subject score sheets (AGM, PP, BIN, MAT, ...)
-  const sheetToCode: { sheetName: string; code: string }[] = [
-    { sheetName: "AGM", code: "AGM" },
-    { sheetName: "PP", code: "PP" },
-    { sheetName: "BIN", code: "BIN" },
-    { sheetName: "MAT", code: "MAT" },
-    { sheetName: "IPAS", code: "IPAS" },
-    { sheetName: "SMUSIK", code: "SMUSIK" },
-    { sheetName: "STARI", code: "STARI" },
-    { sheetName: "SRUPA", code: "SRUPA" },
-    { sheetName: "PJOK", code: "PJOK" },
-    { sheetName: "BING", code: "BING" },
-    { sheetName: "KKA", code: "KKA" },
-    { sheetName: "BJW", code: "BJW" },
-    { sheetName: "Mulok2", code: "MULOK2" },
-    { sheetName: "Mulok3", code: "MULOK3" },
-    { sheetName: "Mulok4", code: "MULOK4" },
-    { sheetName: "Mulok5", code: "MULOK5" },
-  ];
-
   let tpGradesImported = 0;
   let subjectGradesSynced = 0;
 
-  for (const { sheetName, code } of sheetToCode) {
+  for (const { sheetName, code } of WORKBOOK_SUBJECT_LAYOUT) {
     const sh = sheets.get(sheetName);
     if (!sh) continue;
     const subj = subjectByCode.get(code);

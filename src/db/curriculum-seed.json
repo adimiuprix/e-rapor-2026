@@ -1,0 +1,269 @@
+{
+  "subjects": [
+    {
+      "code": "AGM",
+      "name": "Pendidikan Agama dan Budi Pekerti",
+      "shortName": "PAI",
+      "category": "Wajib",
+      "subGroup": "",
+      "sortOrder": 1,
+      "isActive": true,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "PP",
+      "name": "Pendidikan Pancasila",
+      "shortName": "P. Panc",
+      "category": "Wajib",
+      "subGroup": "",
+      "sortOrder": 2,
+      "isActive": true,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "BIN",
+      "name": "Bahasa Indonesia",
+      "shortName": "B. Ind",
+      "category": "Wajib",
+      "subGroup": "",
+      "sortOrder": 3,
+      "isActive": true,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "MAT",
+      "name": "Matematika",
+      "shortName": "Mat",
+      "category": "Wajib",
+      "subGroup": "",
+      "sortOrder": 4,
+      "isActive": true,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "IPAS",
+      "name": "Ilmu Pengetahuan Alam dan Sosial",
+      "shortName": "IPAS",
+      "category": "Wajib",
+      "subGroup": "",
+      "sortOrder": 5,
+      "isActive": true,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "PJOK",
+      "name": "Pendidikan Jasmani, Olahraga, dan Kesehatan",
+      "shortName": "PJOK",
+      "category": "Wajib",
+      "subGroup": "",
+      "sortOrder": 6,
+      "isActive": true,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "SMUSIK",
+      "name": "Seni Musik",
+      "shortName": "Musik",
+      "category": "Wajib",
+      "subGroup": "Seni (Pilihan)",
+      "sortOrder": 7,
+      "isActive": true,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "STARI",
+      "name": "Seni Tari",
+      "shortName": "Tari",
+      "category": "Wajib",
+      "subGroup": "Seni (Pilihan)",
+      "sortOrder": 8,
+      "isActive": true,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "SRUPA",
+      "name": "Seni Rupa",
+      "shortName": "Rupa",
+      "category": "Wajib",
+      "subGroup": "Seni (Pilihan)",
+      "sortOrder": 9,
+      "isActive": true,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "BING",
+      "name": "Bahasa Inggris",
+      "shortName": "B. Ing",
+      "category": "Wajib",
+      "subGroup": "",
+      "sortOrder": 10,
+      "isActive": true,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "KKA",
+      "name": "Koding dan Kecerdasan Artifisial",
+      "shortName": "KKA",
+      "category": "Pilihan",
+      "subGroup": "",
+      "sortOrder": 11,
+      "isActive": true,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "BJW",
+      "name": "Bahasa Daerah",
+      "shortName": "B. Daerah",
+      "category": "Muatan Lokal",
+      "subGroup": "",
+      "sortOrder": 12,
+      "isActive": true,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "MULOK2",
+      "name": "Mulok 2",
+      "shortName": "Mulok 2",
+      "category": "Muatan Lokal",
+      "subGroup": "",
+      "sortOrder": 13,
+      "isActive": false,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "MULOK3",
+      "name": "Mulok 3",
+      "shortName": "Mulok 3",
+      "category": "Muatan Lokal",
+      "subGroup": "",
+      "sortOrder": 14,
+      "isActive": false,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "MULOK4",
+      "name": "Mulok 4",
+      "shortName": "Mulok 4",
+      "category": "Muatan Lokal",
+      "subGroup": "",
+      "sortOrder": 15,
+      "isActive": false,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    },
+    {
+      "code": "MULOK5",
+      "name": "Mulok 5",
+      "shortName": "Mulok 5",
+      "category": "Muatan Lokal",
+      "subGroup": "",
+      "sortOrder": 16,
+      "isActive": false,
+      "defaultKktpMin": 70,
+      "defaultKktpMax": 85
+    }
+  ],
+  "kokurikulerDimensions": [
+    "Keimanan dan ketakwaan terhadap Tuhan YME",
+    "Kewargaan",
+    "Penalaran Kritis",
+    "Kreativitas",
+    "Kolaborasi",
+    "Kemandirian",
+    "Kesehatan",
+    "Komunikasi"
+  ],
+  "kokurikulerTypes": [
+    "Pembelajaran kolaboratif lintas disiplin ilmu",
+    "Gerakan 7 KAIH (Bangun Pagi)",
+    "Gerakan 7 KAIH (Beribadah)",
+    "Gerakan 7 KAIH (Berolah Raga)",
+    "Gerakan 7 KAIH (Makan Sehat Bergizi)",
+    "Gerakan 7 KAIH (Gemar Belajar)",
+    "Gerakan 7 KAIH (Bermasyarakat)",
+    "Gerakan 7 KAIH (Tidur Cepat)",
+    "Cara Lainnya"
+  ],
+  "extracurricularBank": [
+    {
+      "name": "Pramuka",
+      "predicate": "A",
+      "description": "Sangat baik dan menunjukkan antusiasme tinggi dalam kegiatan kepramukaan, penguasaan tali-temali, kedisiplinan, dan kerja sama tim.",
+      "isDefault": true
+    },
+    {
+      "name": "Pramuka",
+      "predicate": "B",
+      "description": "Baik dan aktif mengikuti latihan kepramukaan, memahami nilai Tri Satya dan Dasa Dharma serta mampu bekerja sama dalam regu.",
+      "isDefault": true
+    },
+    {
+      "name": "Pramuka",
+      "predicate": "C",
+      "description": "Cukup aktif mengikuti kegiatan kepramukaan dan perlu terus meningkatkan kedisiplinan serta partisipasi latihan.",
+      "isDefault": true
+    },
+    {
+      "name": "Banjari",
+      "predicate": "A",
+      "description": "Sangat baik dalam melantunkan sholawat, menguasai ketukan rebana, serta menjaga kekompakan tim.",
+      "isDefault": false
+    },
+    {
+      "name": "Menggambar",
+      "predicate": "A",
+      "description": "Sangat baik dalam mengekspresikan ide kreatif, gradasi warna, proporsi objek, dan kerapian karya.",
+      "isDefault": false
+    },
+    {
+      "name": "Pencak Silat",
+      "predicate": "A",
+      "description": "Sangat baik dalam menguasai teknik dasar, rangkaian jurus, kedisiplinan latihan, dan sportivitas.",
+      "isDefault": false
+    },
+    {
+      "name": "Karate",
+      "predicate": "A",
+      "description": "Sangat baik dalam menguasai teknik Kihon dan peragaan jurus Kata dasar dengan semangat juang tinggi.",
+      "isDefault": false
+    },
+    {
+      "name": "Drumband / Marching Band",
+      "predicate": "A",
+      "description": "Sangat baik dalam memainkan alat musik sesuai ritme, menyelaraskan langkah, dan menjaga kekompakan tim.",
+      "isDefault": false
+    },
+    {
+      "name": "Menari",
+      "predicate": "A",
+      "description": "Sangat baik dalam menguasai rangkaian gerak tari, kelenturan tubuh, pola lantai, dan keselarasan irama.",
+      "isDefault": false
+    },
+    {
+      "name": "Karawitan",
+      "predicate": "A",
+      "description": "Sangat baik dalam menabuh instrumen gamelan, kepekaan wirama, dan pelestarian seni budaya lokal.",
+      "isDefault": false
+    },
+    {
+      "name": "Bola Voli",
+      "predicate": "A",
+      "description": "Sangat baik dalam teknik passing bawah, servis, komunikasi, dan kerja sama tim di lapangan.",
+      "isDefault": false
+    }
+  ]
+}

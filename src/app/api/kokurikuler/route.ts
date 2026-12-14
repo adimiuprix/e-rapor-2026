@@ -4,6 +4,7 @@ import {
   deleteKokurikulerProgram,
   deleteKokurikulerScore,
   listKokurikulerPrograms,
+  listKokurikulerReferenceOptions,
   listKokurikulerScores,
   upsertKokurikulerScore,
 } from "@/db/raport.ts";
@@ -21,7 +22,10 @@ export async function GET(request: NextRequest) {
     const semesterParam = searchParams.get("semester");
     const academicYear = searchParams.get("academicYear") || "";
 
-    const programs = await listKokurikulerPrograms();
+    const [programs, refOptions] = await Promise.all([
+      listKokurikulerPrograms(),
+      listKokurikulerReferenceOptions(),
+    ]);
     let scores: Awaited<ReturnType<typeof listKokurikulerScores>> = [];
 
     if (
@@ -38,7 +42,12 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data: { programs, scores },
+      data: {
+        programs,
+        scores,
+        dimensions: refOptions.dimensions,
+        programTypes: refOptions.programTypes,
+      },
     });
   } catch (error: unknown) {
     const message =

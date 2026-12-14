@@ -4,14 +4,13 @@ import type {
   SchoolSettings as PrismaSchoolSettings,
   Student as PrismaStudent,
 } from "@prisma/client";
+import curriculumSeed from "./curriculum-seed.json";
 import { prisma } from "./index.ts";
 import {
   buildCompetencyDescription,
   buildKokurikulerNarrative,
   computeFinalAndPredicate,
   computeTpScore,
-  DEFAULT_EXTRACURRICULAR_BANK,
-  DEFAULT_SUBJECTS,
   getDisplayCallName,
   normalizeReligion,
   parseGradeLevel,
@@ -88,7 +87,7 @@ export async function ensureCurriculumSeeds(): Promise<void> {
 
     if (!existingSubject) {
       await prisma.subject.createMany({
-        data: DEFAULT_SUBJECTS,
+        data: curriculumSeed.subjects,
         skipDuplicates: true,
       });
     }
@@ -99,7 +98,7 @@ export async function ensureCurriculumSeeds(): Promise<void> {
 
     if (!existingBank) {
       await prisma.extracurricularBank.createMany({
-        data: DEFAULT_EXTRACURRICULAR_BANK,
+        data: curriculumSeed.extracurricularBank,
       });
     }
   } catch (error) {
@@ -472,6 +471,17 @@ export async function upsertSubject(
   } catch (error) {
     console.error("Failed to upsert subject:", error);
     throw new Error("Gagal menyimpan mata pelajaran.", { cause: error });
+  }
+}
+
+export async function deleteSubject(code: string): Promise<boolean> {
+  try {
+    await prisma.subject.delete({ where: { code } });
+    return true;
+  } catch (error) {
+    if (isPrismaNotFound(error)) return false;
+    console.error("Failed to delete subject:", error);
+    throw new Error("Gagal menghapus mata pelajaran.", { cause: error });
   }
 }
 
@@ -1067,6 +1077,40 @@ export async function listKokurikulerPrograms(): Promise<
     console.error("Failed to list kokurikuler programs:", error);
     throw new Error("Gagal memuat program kokurikuler.", { cause: error });
   }
+}
+
+export async function listKokurikulerReferenceOptions(): Promise<{
+  dimensions: string[];
+  programTypes: string[];
+}> {
+  const dimensionSet = new Set<string>(curriculumSeed.kokurikulerDimensions);
+  const typeSet = new Set<string>(curriculumSeed.kokurikulerTypes);
+
+  try {
+    const [programs, scores] = await Promise.all([
+      prisma.kokurikulerProgram.findMany({
+        select: { dimension: true, programType: true },
+      }),
+      prisma.kokurikulerScore.findMany({
+        select: { dimension: true },
+      }),
+    ]);
+
+    for (const p of programs) {
+      if (p.dimension?.trim()) dimensionSet.add(p.dimension.trim());
+      if (p.programType?.trim()) typeSet.add(p.programType.trim());
+    }
+    for (const s of scores) {
+      if (s.dimension?.trim()) dimensionSet.add(s.dimension.trim());
+    }
+  } catch (error) {
+    console.error("Failed to merge kokurikuler options from DB:", error);
+  }
+
+  return {
+    dimensions: Array.from(dimensionSet),
+    programTypes: Array.from(typeSet),
+  };
 }
 
 export async function createKokurikulerProgram(

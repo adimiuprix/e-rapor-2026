@@ -1,9 +1,6 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
-import {
-  DEFAULT_EXTRACURRICULAR_BANK,
-  DEFAULT_SUBJECTS,
-} from "../src/lib/raport-engine.ts";
+import curriculumSeed from "../src/db/curriculum-seed.json";
 
 const prisma = new PrismaClient();
 
@@ -45,7 +42,7 @@ async function main() {
   }
 
   const subjectsResult = await prisma.subject.createMany({
-    data: DEFAULT_SUBJECTS,
+    data: curriculumSeed.subjects,
     skipDuplicates: true,
   });
   console.log(`Seeded subjects (${subjectsResult.count} new rows).`);
@@ -56,7 +53,7 @@ async function main() {
 
   if (!existingBank) {
     const bankResult = await prisma.extracurricularBank.createMany({
-      data: DEFAULT_EXTRACURRICULAR_BANK,
+      data: curriculumSeed.extracurricularBank,
     });
     console.log(
       `Seeded extracurricular_bank (${bankResult.count} rows).`
