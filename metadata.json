@@ -1,6 +1,6 @@
 {
-  "name": "NextStart",
-  "description": "Next.js 16 App Router starter configured with Tailwind CSS v4 and Font Awesome.",
+  "name": "e-Raport",
+  "description": "Aplikasi e-Raport untuk manajemen data guru, data murid, nilai semester, dan cetak raport resmi.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

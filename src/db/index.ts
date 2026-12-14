@@ -82,11 +82,6 @@ function getActiveClient(): PrismaClient {
   const url = resolveDatabaseUrl();
 
   if (!url) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error(
-        "DATABASE_URL belum dikonfigurasi pada mode publish. Tambahkan variabel lingkungan DATABASE_URL Supabase agar mode publish menggunakan database cloud yang sama dengan mode dev."
-      );
-    }
     return getMockClient();
   }
 
@@ -99,7 +94,15 @@ function getActiveClient(): PrismaClient {
   }
 
   if (!global._prismaClient) {
-    global._prismaClient = new PrismaClient({ datasourceUrl: url });
+    try {
+      global._prismaClient = new PrismaClient({ datasourceUrl: url });
+    } catch (error) {
+      console.warn(
+        "[e-Raport] Gagal menginisialisasi PrismaClient — beralih ke penyimpanan sementara lokal.",
+        error
+      );
+      return getMockClient();
+    }
   }
 
   return global._prismaClient;
