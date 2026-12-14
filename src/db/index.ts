@@ -1,189 +1,145 @@
 import fs from "node:fs";
 import path from "node:path";
 import dotenv from "dotenv";
-import { Prisma, PrismaClient } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
 import { createMockPrismaClient } from "./mock-prisma.ts";
 
 declare global {
   var _prismaClient: PrismaClient | undefined;
   var _prismaUrl: string | undefined;
   var _mockPrismaClient: PrismaClient | undefined;
-  var _prismaUseMock: boolean | undefined;
-  var _prismaFallbackWarned: boolean | undefined;
+  var _prismaMockWarned: boolean | undefined;
 }
 
-function resolveDatabaseUrl(): string {
+const ENV_URL_KEYS = [
+  "DATABASE_URL",
+  "SUPABASE_DB_URL",
+  "POSTGRES_PRISMA_URL",
+  "POSTGRES_URL",
+] as const;
+
+function readEnvFileDatabaseUrl(): string {
   try {
     const envPath = path.resolve(process.cwd(), ".env");
     if (fs.existsSync(envPath)) {
       const parsed = dotenv.parse(fs.readFileSync(envPath));
-      const fileUrl = parsed.DATABASE_URL?.trim();
-      if (fileUrl) {
-        process.env["DATABASE_URL"] = fileUrl;
-        return fileUrl;
+      for (const key of ENV_URL_KEYS) {
+        const val = parsed[key]?.trim();
+        if (val) return val;
       }
     }
   } catch {
-    // Ignore .env read errors and fall back to process.env
+    // Ignore .env read errors
   }
-  return process.env["DATABASE_URL"]?.trim() ?? "";
+  return "";
+}
+
+function readProcessEnvDatabaseUrl(): string {
+  for (const key of ENV_URL_KEYS) {
+    const val = process.env[key]?.trim();
+    if (val) return val;
+  }
+  return "";
+}
+
+export function resolveDatabaseUrl(): string {
+  const isProd = process.env.NODE_ENV === "production";
+  if (isProd) {
+    const prodUrl = readProcessEnvDatabaseUrl() || readEnvFileDatabaseUrl();
+    if (prodUrl) {
+      process.env["DATABASE_URL"] = prodUrl;
+      return prodUrl;
+    }
+    return "";
+  }
+
+  const devUrl = readEnvFileDatabaseUrl() || readProcessEnvDatabaseUrl();
+  if (devUrl) {
+    process.env["DATABASE_URL"] = devUrl;
+    return devUrl;
+  }
+  return "";
+}
+
+export function isDatabaseConfigured(): boolean {
+  return resolveDatabaseUrl().length > 0;
 }
 
 function getMockClient(): PrismaClient {
+  if (!global._prismaMockWarned) {
+    global._prismaMockWarned = true;
+    console.warn(
+      "[e-Raport] DATABASE_URL belum dikonfigurasi — menggunakan penyimpanan sementara lokal (dev only)."
+    );
+  }
   if (!global._mockPrismaClient) {
     global._mockPrismaClient = createMockPrismaClient();
   }
   return global._mockPrismaClient;
 }
 
-function getRealClient(): PrismaClient | null {
+function getActiveClient(): PrismaClient {
   const url = resolveDatabaseUrl();
+
   if (!url) {
-    global._prismaUseMock = true;
-    return null;
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "DATABASE_URL belum dikonfigurasi pada mode publish. Tambahkan variabel lingkungan DATABASE_URL Supabase agar mode publish menggunakan database cloud yang sama dengan mode dev."
+      );
+    }
+    return getMockClient();
   }
 
   if (global._prismaUrl !== url) {
     global._prismaUrl = url;
-    global._prismaUseMock = false;
-    global._prismaFallbackWarned = false;
     if (global._prismaClient) {
       void global._prismaClient.$disconnect().catch(() => undefined);
       global._prismaClient = undefined;
     }
   }
 
-  if (global._prismaUseMock) return null;
-
   if (!global._prismaClient) {
-    try {
-      global._prismaClient = new PrismaClient({ datasourceUrl: url });
-    } catch (error) {
-      warnFallback(error);
-      global._prismaUseMock = true;
-      return null;
-    }
+    global._prismaClient = new PrismaClient({ datasourceUrl: url });
   }
+
   return global._prismaClient;
-}
-
-function isConnectionOrInitError(error: unknown): boolean {
-  if (
-    error instanceof Prisma.PrismaClientInitializationError ||
-    error instanceof Prisma.PrismaClientRustPanicError
-  ) {
-    return true;
-  }
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    return /^P1\d{3}$/.test(error.code);
-  }
-  if (error instanceof Error) {
-    return /PrismaClientInitializationError|Authentication failed against database|Can't reach database server|Environment variable not found: DATABASE_URL/i.test(
-      error.message
-    );
-  }
-  return false;
-}
-
-function warnFallback(error: unknown) {
-  if (global._prismaFallbackWarned) return;
-  global._prismaFallbackWarned = true;
-  const reason =
-    error instanceof Error ? error.message.split("\n")[0] : String(error);
-  console.warn(
-    `[AI Studio] PostgreSQL unavailable (${reason}) — using in-memory store`
-  );
-}
-
-function createResilientDelegate(prop: string) {
-  return new Proxy(
-    {},
-    {
-      get(_, method: string) {
-        return async (...args: unknown[]) => {
-          const real = getRealClient();
-          const mock = getMockClient();
-          if (!real) {
-            const mockDelegate = (
-              mock as unknown as Record<
-                string,
-                Record<string, (...a: unknown[]) => Promise<unknown>>
-              >
-            )[prop];
-            return mockDelegate[method](...args);
-          }
-          try {
-            const realDelegate = (
-              real as unknown as Record<
-                string,
-                Record<string, (...a: unknown[]) => Promise<unknown>>
-              >
-            )[prop];
-            return await realDelegate[method](...args);
-          } catch (error) {
-            if (isConnectionOrInitError(error)) {
-              warnFallback(error);
-              global._prismaUseMock = true;
-              const mockDelegate = (
-                mock as unknown as Record<
-                  string,
-                  Record<string, (...a: unknown[]) => Promise<unknown>>
-                >
-              )[prop];
-              return mockDelegate[method](...args);
-            }
-            throw error;
-          }
-        };
-      },
-    }
-  );
 }
 
 export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
   get(_, prop: string) {
     if (prop === "$transaction") {
       return async (fn: unknown) => {
-        const real = getRealClient();
-        const mock = getMockClient();
-        if (!real) {
-          return (mock.$transaction as (arg: unknown) => Promise<unknown>)(fn);
-        }
-        try {
-          return await (real.$transaction as (arg: unknown) => Promise<unknown>)(
-            fn
-          );
-        } catch (error) {
-          if (isConnectionOrInitError(error)) {
-            warnFallback(error);
-            global._prismaUseMock = true;
-            return (mock.$transaction as (arg: unknown) => Promise<unknown>)(
-              fn
-            );
-          }
-          throw error;
-        }
+        const client = getActiveClient();
+        return (client.$transaction as (arg: unknown) => Promise<unknown>)(fn);
       };
     }
 
     if (prop === "$connect" || prop === "$disconnect") {
       return async () => {
-        const real = getRealClient();
-        if (!real) return undefined;
-        try {
-          return await (real[prop] as () => Promise<void>)();
-        } catch (error) {
-          if (isConnectionOrInitError(error)) {
-            warnFallback(error);
-            global._prismaUseMock = true;
-            return undefined;
-          }
-          throw error;
-        }
+        const url = resolveDatabaseUrl();
+        if (!url) return undefined;
+        const client = getActiveClient();
+        return (client[prop] as () => Promise<void>)();
       };
     }
 
-    return createResilientDelegate(prop);
+    return new Proxy(
+      {},
+      {
+        get(_, method: string) {
+          return async (...args: unknown[]) => {
+            const client = getActiveClient();
+            const delegate = (
+              client as unknown as Record<
+                string,
+                Record<string, (...a: unknown[]) => Promise<unknown>>
+              >
+            )[prop];
+            return delegate[method](...args);
+          };
+        },
+      }
+    );
   },
 });
 
