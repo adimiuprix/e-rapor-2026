@@ -1,0 +1,6 @@
+{
+  "name": "NextStart",
+  "description": "Next.js 16 App Router starter configured with Tailwind CSS v4 and Font Awesome.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

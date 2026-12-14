@@ -1,0 +1,266 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  uid       String    @unique
+  email     String
+  createdAt DateTime? @default(now()) @map("created_at")
+
+  @@map("users")
+}
+
+model SchoolSettings {
+  id                  Int       @id @default(autoincrement())
+  schoolName          String    @map("school_name")
+  npsn                String
+  address             String
+  street              String    @default("")
+  rt                  String    @default("")
+  rw                  String    @default("")
+  dusun               String    @default("")
+  village             String    @default("")
+  district            String    @default("")
+  regency             String    @default("")
+  province            String    @default("")
+  postalCode          String    @default("") @map("postal_code")
+  website             String    @default("")
+  email               String    @default("")
+  phase               String    @default("A")
+  className           String    @default("1 (satu)") @map("class_name")
+  homeroomTeacherName String    @default("") @map("homeroom_teacher_name")
+  homeroomTeacherNip  String    @default("") @map("homeroom_teacher_nip")
+  reportPlace         String    @default("") @map("report_place")
+  reportDate          String    @default("") @map("report_date")
+  principalName       String    @map("principal_name")
+  principalNip        String    @map("principal_nip")
+  academicYear        String    @map("academic_year")
+  activeSemester      String    @map("active_semester")
+  updatedAt           DateTime? @default(now()) @map("updated_at")
+
+  @@map("school_settings")
+}
+
+model Teacher {
+  id            Int       @id @default(autoincrement())
+  nip           String    @unique
+  name          String
+  subject       String
+  homeroomClass String    @default("") @map("homeroom_class")
+  phone         String    @default("")
+  email         String    @default("")
+  createdAt     DateTime? @default(now()) @map("created_at")
+  students      Student[]
+  grades        Grade[]
+
+  @@map("teachers")
+}
+
+model Student {
+  id                  Int                      @id @default(autoincrement())
+  nis                 String                   @unique
+  nisn                String                   @default("")
+  name                String
+  nickname            String                   @default("")
+  gender              String
+  religion            String                   @default("Islam")
+  birthPlace          String                   @default("") @map("birth_place")
+  birthDate           String                   @default("") @map("birth_date")
+  className           String                   @map("class_name")
+  academicYear        String                   @map("academic_year")
+  homeroomTeacherId   Int?                     @map("homeroom_teacher_id")
+  address             String                   @default("")
+  rt                  String                   @default("")
+  rw                  String                   @default("")
+  village             String                   @default("")
+  district            String                   @default("")
+  postalCode          String                   @default("") @map("postal_code")
+  parentName          String                   @default("") @map("parent_name")
+  fatherName          String                   @default("") @map("father_name")
+  motherName          String                   @default("") @map("mother_name")
+  fatherJob           String                   @default("") @map("father_job")
+  motherJob           String                   @default("") @map("mother_job")
+  parentAddress       String                   @default("") @map("parent_address")
+  parentVillage       String                   @default("") @map("parent_village")
+  parentDistrict      String                   @default("") @map("parent_district")
+  parentRegency       String                   @default("") @map("parent_regency")
+  parentProvince      String                   @default("") @map("parent_province")
+  guardianName        String                   @default("") @map("guardian_name")
+  guardianJob         String                   @default("") @map("guardian_job")
+  guardianAddress     String                   @default("") @map("guardian_address")
+  phone               String                   @default("")
+  createdAt           DateTime?                @default(now()) @map("created_at")
+  homeroomTeacher     Teacher?                 @relation(fields: [homeroomTeacherId], references: [id], onDelete: SetNull)
+  grades              Grade[]
+  tpGrades            TpGrade[]
+  kktpSettings        StudentKktp[]
+  kokurikulerScores   KokurikulerScore[]
+  extracurriculars    StudentExtracurricular[]
+  attendanceSummaries AttendanceSummary[]
+
+  @@map("students")
+}
+
+model Subject {
+  id             Int     @id @default(autoincrement())
+  code           String  @unique
+  name           String
+  shortName      String  @default("") @map("short_name")
+  category       String  @default("Wajib")
+  subGroup       String  @default("") @map("sub_group")
+  sortOrder      Int     @default(1) @map("sort_order")
+  isActive       Boolean @default(true) @map("is_active")
+  defaultKktpMin Int     @default(70) @map("default_kktp_min")
+  defaultKktpMax Int     @default(85) @map("default_kktp_max")
+
+  @@map("subjects")
+}
+
+model LearningObjective {
+  id          Int    @id @default(autoincrement())
+  subjectCode String @map("subject_code")
+  gradeLevel  Int    @default(1) @map("grade_level")
+  semester    String @default("Ganjil")
+  religion    String @default("")
+  tpNumber    Int    @map("tp_number")
+  description String @default("")
+
+  @@map("learning_objectives")
+}
+
+model StudentKktp {
+  id           Int     @id @default(autoincrement())
+  studentId    Int     @map("student_id")
+  subjectCode  String  @map("subject_code")
+  semester     String
+  academicYear String  @map("academic_year")
+  kktpMin      Int     @default(70) @map("kktp_min")
+  kktpMax      Int     @default(85) @map("kktp_max")
+  student      Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("student_kktp")
+}
+
+model TpGrade {
+  id             Int       @id @default(autoincrement())
+  studentId      Int       @map("student_id")
+  subjectCode    String    @map("subject_code")
+  semester       String
+  academicYear   String    @map("academic_year")
+  tpNumber       Int       @map("tp_number")
+  dailyScore     Float     @default(0) @map("daily_score")
+  finalExamScore Float     @default(0) @map("final_exam_score")
+  tpFinalScore   Float     @default(0) @map("tp_final_score")
+  updatedAt      DateTime? @default(now()) @map("updated_at")
+  student        Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("tp_grades")
+}
+
+model Grade {
+  id             Int       @id @default(autoincrement())
+  studentId      Int       @map("student_id")
+  teacherId      Int?      @map("teacher_id")
+  subjectCode    String    @default("") @map("subject_code")
+  subject        String
+  category       String    @default("Wajib")
+  semester       String
+  academicYear   String    @map("academic_year")
+  taskScore      Int       @map("task_score")
+  midtermScore   Int       @map("midterm_score")
+  finalExamScore Int       @map("final_exam_score")
+  finalScore     Int       @map("final_score")
+  predicate      String
+  kktpMin        Int       @default(70) @map("kktp_min")
+  kktpMax        Int       @default(85) @map("kktp_max")
+  notes          String    @default("")
+  createdAt      DateTime? @default(now()) @map("created_at")
+  updatedAt      DateTime? @default(now()) @map("updated_at")
+  student        Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  teacher        Teacher?  @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+
+  @@map("grades")
+}
+
+model KokurikulerProgram {
+  id               Int                @id @default(autoincrement())
+  dimension        String
+  programType      String             @default("") @map("program_type")
+  theme            String             @default("")
+  aspect           String             @default("")
+  criteriaVeryGood String             @default("") @map("criteria_very_good")
+  criteriaGood     String             @default("") @map("criteria_good")
+  criteriaFair     String             @default("") @map("criteria_fair")
+  criteriaPoor     String             @default("") @map("criteria_poor")
+  sortOrder        Int                @default(1) @map("sort_order")
+  scores           KokurikulerScore[]
+
+  @@map("kokurikuler_programs")
+}
+
+model KokurikulerScore {
+  id           Int                 @id @default(autoincrement())
+  studentId    Int                 @map("student_id")
+  programId    Int?                @map("program_id")
+  semester     String
+  academicYear String              @map("academic_year")
+  dimension    String              @default("")
+  aspect       String              @default("")
+  level        String              @default("Baik")
+  narrative    String              @default("")
+  updatedAt    DateTime?           @default(now()) @map("updated_at")
+  student      Student             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  program      KokurikulerProgram? @relation(fields: [programId], references: [id], onDelete: SetNull)
+
+  @@map("kokurikuler_scores")
+}
+
+model ExtracurricularBank {
+  id          Int     @id @default(autoincrement())
+  name        String
+  predicate   String  @default("A")
+  description String  @default("")
+  isDefault   Boolean @default(false) @map("is_default")
+
+  @@map("extracurricular_bank")
+}
+
+model StudentExtracurricular {
+  id           Int       @id @default(autoincrement())
+  studentId    Int       @map("student_id")
+  semester     String
+  academicYear String    @map("academic_year")
+  slotOrder    Int       @default(1) @map("slot_order")
+  name         String
+  predicate    String    @default("B")
+  description  String    @default("")
+  updatedAt    DateTime? @default(now()) @map("updated_at")
+  student      Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("student_extracurriculars")
+}
+
+model AttendanceSummary {
+  id                   Int       @id @default(autoincrement())
+  studentId            Int       @map("student_id")
+  semester             String
+  academicYear         String    @map("academic_year")
+  sickDays             Int       @default(0) @map("sick_days")
+  permitDays           Int       @default(0) @map("permit_days")
+  absentDays           Int       @default(0) @map("absent_days")
+  homeroomNotes        String    @default("") @map("homeroom_notes")
+  extracurricular      String    @default("")
+  parentResponse       String    @default("") @map("parent_response")
+  promotionStatus      String    @default("") @map("promotion_status")
+  promotionTargetClass String    @default("") @map("promotion_target_class")
+  updatedAt            DateTime? @default(now()) @map("updated_at")
+  student              Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("attendance_summaries")
+}

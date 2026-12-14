@@ -1,0 +1,81 @@
+================================================================================================================
+Petunjuk:		
+================================================================================================================
+
+A. Spesifikasi Komputer	
+   1. Windows 11
+   2. Ms Office 2019 atau yang lebih baru
+
+-----------------------------------------------------------------------------------------------------------------
+
+Update Aplikasi V.1.4
+* Perbaikan bug dan performance aplikasi.
+* Penambahan sheet Kompetensi Ekstrakurikuler untuk membuat deskripsi rapor ektrakurikuler. 
+  Silakan menambahkan capaian kompetensi dengan klik tombol "Kompetensi X-tra"; Buka file "Deskripsi Ekstrakurikuler dan silakan pilih/sali salah satu deskripsi sesuai dengan bidangnya. kemudian tempelkan pada sheet Kompetensi X-tra
+* SPN tidak lagi dimasukkan sebagai ekstrakurikuler, tetapi merupakan mata pelajaran tersendiri. Aplikasi Rapor 
+  SPN sudah disediakan oleh Dinas Pendidikan Kabupaten Malang.
+* Nilai mata  pelajaran Pendidikan Agama dan PJOK silakan diisi langsung di file aplikasi V.1.4 , nilai Pendidikan Agama atau pun PJOK tidak lagi diinput pada file tersendiri.
+
+-----------------------------------------------------------------------------------------------------------------
+
+Update Aplikasi V.1.3
+* Perbaikan bug dan performance aplikasi.
+* Pada sheet HOME ada tambahan tombol START dan tombol STOP. kedua tombol berfungsi untuk menonaktifkan dan untuk  mengkatifkan kembali kerja makro. 
+keuntungannya: pekerjaan entry data tidak terganggu rendering, tidak munyer2, mengurangi lemot,  memudahkan editing dg munculnya tombol undo - redo pada tab bagian atas.
+Cara penggunaan:
+   1. Pastikan Anda sudah memilih Fase; Kelas; Semester pada sheet Identitas Sekolah
+   2. Klik tombol START untuk menonaktifkan makro
+   3. lakukan entry data atau editing data
+   4. Setelah selesai jangan lupa klik tombol STOP untuk mengembalikan fungsi makro dapat berjalan lagi.
+* "Pada sheet EKSTRAKURIKULER telah ditambahkan kolom untuk pelajaran SPN (Sekolah Plus Ngaji)
+Mohon untuk melengkapi nama-nama Ekstrakurikuler Pilihan pada sheet MAPEL"
+
+-----------------------------------------------------------------------------------------------------------------		
+B. Folder APLIKASI RAPOR VI	
+1. "Silakan mengubah nama (rename) folder 'APLIKASI RAPOR V1' sesuai kebutuhan
+     Contoh: APLIKASI RAPOR KELAS 1"
+2. Mohon tidak mengubah nama file yang ada di folder ini
+3. "File Aplikasi V1 diisi oleh Guru Kelas
+File Daftar Nilai Pend. Agama diisi oleh guru mapel Agama
+File Daftar Nilai PJOK diisi oleh guru mapel PJOK"
+4. Pada File Nilai Pend. Agama isikan nilai sesuai dengan jumlah TP untuk menghindari kesalahan deskripsi
+5. "File Rapor dengan format Word adalah data sumber untuk pencetakan rapor yang dihubungkan dengan mailing
+Jika diperlukan Anda dapat mengubah format tampilan (layout) atau pun menambah gambar logo sekolah"
+
+-----------------------------------------------------------------------------------------------------------------	
+C. File Aplikasi V1	
+1. entry data pada file ini seyogyanya urut sesuai urutan tombol yang ada pada sheet HOME
+
+-----------------------------------------------------------------------------------------------------------------	
+D. Menu siswa	
+1. Pastikan data siswa sesuai Dapodik
+2. "Pada kolom 'Tanggal Lahir' sesuaikan formatnya menjadi 'Teks' bukan 'Date'
+   Contoh: '5 Oktober 2015 (di depan angka 5 diberi tanda petik ('))"
+3. Kolom 'Agama' WAJIB DIISI DENGAN BENAR karena akan berpengaruh pada deskripsi rapor Pend. Agama
+
+-----------------------------------------------------------------------------------------------------------------	
+E. KKTP	
+1. Penentuan KKTP berdasarkan assesment diagnostic
+2. KKTP hanya berpengaruh pada penentuan Deskripsi Rapor, tidak mempengaruhi jumlah nilai rapor 
+
+-----------------------------------------------------------------------------------------------------------------
+
+F. Program Kokurikuler	
+1. Pada sheet Program Kokurikuler isikan secara manual : Tema, Aspek yang dinilai, Deskripsi kriteria penilaian
+2. "Pastikan penulisan kalimat pada kolom Deskripsi Kriteria Penilaian diawali dengan huruf kecil
+     Contoh: menganalisis interaksi antar komponen ekosistem di lingkungan sekitar."
+
+-----------------------------------------------------------------------------------------------------------------	
+G. Absen dan Ekskul	
+1. Mengubah nama ekskul melalui menu Mapel
+2. Pilih predikat yang sesuai dengan hasil siswa
+
+-----------------------------------------------------------------------------------------------------------------	
+H. Cetak Rapor	
+1. Sebelum mencetak, pastikan printer yang terpasang adalah printer default pada sistem komputer Anda; atau lakukan perubahan status printer default
+2. Pada sheet HOME silakan dipilih menu yang akan dicetak, selanjutnya klik tombol CETAK RAPOR
+3. "Jika ingin mencetak rapor siswa tertentu saja, sebaiknya pilih menu rapor pdf. Catatan: hasil cetak pdf berada pada FOLDER PDF. 
+
+Selanjutnya silakan pilih file nama siswa yang dikehendaki."	
+		
+		

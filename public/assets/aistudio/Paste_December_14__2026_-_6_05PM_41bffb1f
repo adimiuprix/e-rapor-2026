@@ -1,0 +1,1140 @@
+# PRD — Next.js Development Guidelines & Engineering Standards
+
+**Versi Dokumen:** 1.0  
+**Tanggal:** 14 Desember 2026  
+**Framework:** Next.js 16.x (Latest Stable)  
+**Architecture:** App Router  
+**Language:** TypeScript  
+**Rendering:** React Server Components & Client Components  
+**API:** Route Handlers  
+**Status:** Development Standard
+
+---
+
+# 1. TUJUAN DAN RUANG LINGKUP
+
+Dokumen ini menjadi pedoman utama dalam membangun, mengembangkan, dan memelihara aplikasi menggunakan Next.js versi terbaru.
+
+Seluruh implementasi harus mengikuti arsitektur modern Next.js dengan mengutamakan:
+
+1. App Router sebagai sistem routing utama.
+2. Route Handlers sebagai sistem pembuatan REST API.
+3. TypeScript untuk type safety.
+4. React Server Components sebagai pendekatan default.
+5. Client Components hanya ketika diperlukan.
+6. Server-side data fetching untuk mengurangi request yang tidak diperlukan.
+7. Keamanan API, autentikasi, dan otorisasi.
+8. Performa, optimasi rendering, dan caching.
+9. Struktur kode yang mudah dipahami dan dipelihara.
+10. Kompatibilitas dengan dokumentasi resmi Next.js terbaru.
+
+**Aturan utama:** Jangan menggunakan tutorial, API, atau pola implementasi Next.js versi lama tanpa memastikan bahwa pendekatan tersebut masih kompatibel dengan versi yang digunakan.
+
+# 2. VERSI DAN TEKNOLOGI
+
+## 2.1 Versi Framework
+
+Gunakan versi stable terbaru dari Next.js 16.x.
+
+Jangan menggunakan:
+- Next.js Canary untuk production.
+- Next.js versi lama tanpa alasan kompatibilitas.
+- API yang sudah deprecated.
+- Contoh implementasi Pages Router sebagai standar proyek baru.
+
+## 2.2 Technology Stack
+
+| Teknologi | Standar |
+|---|---|
+| Framework | Next.js 16.x |
+| Language | TypeScript |
+| UI Library | React |
+| Routing | App Router |
+| API | Route Handlers |
+| Runtime | Node.js |
+| Package Manager | npm / pnpm |
+| Styling | Tailwind CSS atau CSS Modules |
+| Validation | Zod |
+| Database | Sesuai kebutuhan proyek |
+| Authentication | Secure Cookie-based Authentication |
+| Build Tool | Turbopack (sesuai konfigurasi Next.js) |
+
+## 2.3 Persyaratan Environment
+
+- Node.js minimal sesuai persyaratan Next.js 16 (20.9 atau lebih tinggi).
+- npm atau pnpm.
+- Git.
+- Editor yang mendukung TypeScript.
+
+# 3. STRUKTUR DIREKTORI
+
+Gunakan struktur App Router yang terorganisasi.
+
+Contoh struktur standar:
+
+```text
+project/
+├── public/
+│   ├── images/
+│   ├── icons/
+│   └── assets/
+│
+├── src/
+│   ├── app/
+│   │   ├── (auth)/
+│   │   │   ├── login/
+│   │   │   │   └── page.tsx
+│   │   │   └── register/
+│   │   │       └── page.tsx
+│   │   │
+│   │   ├── (dashboard)/
+│   │   │   ├── dashboard/
+│   │   │   │   ├── page.tsx
+│   │   │   │   └── loading.tsx
+│   │   │   └── layout.tsx
+│   │   │
+│   │   ├── api/
+│   │   │   ├── auth/
+│   │   │   │   ├── login/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── register/
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── logout/
+│   │   │   │       └── route.ts
+│   │   │   │
+│   │   │   └── users/
+│   │   │       ├── route.ts
+│   │   │       └── [id]/
+│   │   │           └── route.ts
+│   │   │
+│   │   ├── layout.tsx
+│   │   ├── page.tsx
+│   │   ├── loading.tsx
+│   │   ├── error.tsx
+│   │   ├── not-found.tsx
+│   │   └── globals.css
+│   │
+│   ├── components/
+│   │   ├── ui/
+│   │   ├── forms/
+│   │   └── shared/
+│   │
+│   ├── lib/
+│   │   ├── db.ts
+│   │   ├── auth.ts
+│   │   ├── validation.ts
+│   │   └── utils.ts
+│   │
+│   ├── hooks/
+│   ├── types/
+│   └── constants/
+│
+├── .env
+├── .env.example
+├── .gitignore
+├── next.config.ts
+├── tsconfig.json
+├── package.json
+└── README.md
+```
+
+Catatan:
+
+- Penggunaan direktori `src/` bersifat opsional.
+- Jika tidak menggunakan `src/`, letakkan `app/`, `components/`, dan direktori lainnya di root.
+- Jangan membuat struktur folder yang terlalu kompleks tanpa kebutuhan.
+- Gunakan route groups seperti `(auth)` dan `(dashboard)` untuk mengelompokkan halaman tanpa memengaruhi URL.
+- Setiap route harus memiliki tanggung jawab yang jelas.
+
+# 4. APP ROUTER
+
+App Router merupakan sistem routing utama yang wajib digunakan.
+
+Routing ditentukan berdasarkan struktur folder dan file di dalam direktori `app/`.
+
+## 4.1 File Convention
+
+| File | Fungsi |
+|---|---|
+| `page.tsx` | Halaman yang dapat diakses melalui URL |
+| `layout.tsx` | Layout bersama untuk beberapa halaman |
+| `template.tsx` | Layout yang membuat instance baru saat navigasi |
+| `loading.tsx` | Loading UI dan Suspense boundary |
+| `error.tsx` | Error boundary untuk segmen route |
+| `global-error.tsx` | Penanganan error global |
+| `not-found.tsx` | Tampilan halaman 404 |
+| `route.ts` | API endpoint |
+| `default.tsx` | Default UI untuk parallel routes |
+| `middleware` | Jangan gunakan sebagai pola baru; ikuti konvensi Proxy Next.js 16 |
+
+## 4.2 Page Component
+
+Setiap halaman menggunakan `page.tsx`.
+
+Contoh:
+
+```tsx
+// src/app/dashboard/page.tsx
+
+export default function DashboardPage() {
+  return (
+    <main>
+      <h1>Dashboard</h1>
+    </main>
+  );
+}
+```
+
+Ketentuan:
+- Gunakan Server Component secara default.
+- Jangan menambahkan `'use client'` tanpa kebutuhan.
+- Hindari memasukkan seluruh logic aplikasi ke dalam satu page.
+- Gunakan komponen reusable untuk UI yang digunakan berulang kali.
+
+## 4.3 Layout Component
+
+Layout digunakan untuk membagikan struktur UI antarrute.
+
+Contoh:
+
+```tsx
+// src/app/layout.tsx
+
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'My Application',
+  description: 'Application Description',
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="id">
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+Ketentuan:
+- Root Layout wajib tersedia.
+- Gunakan nested layout untuk dashboard, authentication, dan bagian aplikasi lainnya.
+- Jangan menggunakan layout sebagai tempat menaruh seluruh business logic.
+- Hindari membuat ulang elemen UI global pada setiap halaman.
+
+# 5. SERVER COMPONENTS DAN CLIENT COMPONENTS
+
+Ini merupakan salah satu standar paling penting dalam Next.js modern.
+
+## 5.1 Server Components
+
+Server Components merupakan default pada App Router.
+
+Gunakan untuk:
+- Mengambil data dari database.
+- Mengakses backend internal.
+- Mengelola proses server-side.
+- Membaca data yang membutuhkan environment variable rahasia.
+- Rendering halaman yang tidak membutuhkan interaksi browser.
+- Mengurangi JavaScript yang dikirim ke browser.
+
+Contoh:
+
+```tsx
+// src/app/users/page.tsx
+
+import { db } from '@/lib/db';
+
+export default async function UsersPage() {
+  const users = await db.user.findMany();
+
+  return (
+    <main>
+      <h1>Users</h1>
+
+      {users.map((user) => (
+        <div key={user.id}>
+          {user.name}
+        </div>
+      ))}
+    </main>
+  );
+}
+```
+
+Jangan menggunakan `useEffect` untuk mengambil data yang dapat diambil langsung melalui Server Component.
+
+## 5.2 Client Components
+
+Gunakan `'use client'` hanya ketika komponen membutuhkan fitur browser atau interaktivitas React.
+
+Contoh kebutuhan:
+- `useState`.
+- `useEffect`.
+- `useReducer`.
+- `useRef` untuk interaksi DOM.
+- Event handler seperti `onClick` dan `onChange`.
+- Browser API.
+- Library yang memang membutuhkan browser.
+
+Contoh:
+
+```tsx
+'use client';
+
+import { useState } from 'react';
+
+export default function Counter() {
+  const [count, setCount] = useState(0);
+
+  return (
+    <button onClick={() => setCount(count + 1)}>
+      Count: {count}
+    </button>
+  );
+}
+```
+
+## 5.3 Aturan Penggunaan
+
+WAJIB:
+
+1. Prioritaskan Server Component.
+2. Gunakan Client Component pada bagian yang benar-benar interaktif.
+3. Letakkan `'use client'` sedekat mungkin dengan komponen yang membutuhkan interaktivitas.
+4. Hindari menjadikan seluruh aplikasi sebagai Client Component.
+5. Jangan mengirim data rahasia ke Client Component.
+6. Jangan mengirim object kompleks yang tidak dapat diserialisasi melalui batas Server dan Client Component.
+
+Contoh arsitektur yang direkomendasikan:
+
+```text
+DashboardPage (Server)
+    |
+    ├── DashboardHeader (Server)
+    |
+    ├── UserStatistics (Server)
+    |
+    ├── TransactionTable (Server)
+    |
+    └── FilterTransaction (Client)
+```
+
+# 6. API ROUTES — ROUTE HANDLERS
+
+Dalam App Router, sistem API menggunakan **Route Handlers**.
+
+Jangan menggunakan pola `pages/api` sebagai standar API untuk aplikasi baru.
+
+## 6.1 Lokasi API
+
+Semua endpoint API diletakkan di dalam:
+
+```text
+src/app/api/
+```
+
+Contoh:
+
+```text
+src/app/api/
+├── auth/
+│   ├── login/
+│   │   └── route.ts
+│   ├── register/
+│   │   └── route.ts
+│   └── logout/
+│       └── route.ts
+│
+├── users/
+│   ├── route.ts
+│   └── [id]/
+│       └── route.ts
+│
+└── transactions/
+    ├── route.ts
+    └── [id]/
+        └── route.ts
+```
+
+## 6.2 HTTP Methods
+
+Route Handlers mendukung method berikut:
+
+| Method | Fungsi |
+|---|---|
+| GET | Mengambil data |
+| POST | Membuat data |
+| PUT | Mengganti data |
+| PATCH | Memperbarui sebagian data |
+| DELETE | Menghapus data |
+| HEAD | Mengambil header |
+| OPTIONS | Menangani preflight dan konfigurasi HTTP |
+
+## 6.3 Contoh GET API
+
+```tsx
+// src/app/api/users/route.ts
+
+import { NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+
+export async function GET() {
+  try {
+    const users = await db.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: users,
+    });
+  } catch {
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'Internal server error',
+      },
+      { status: 500 }
+    );
+  }
+}
+```
+
+## 6.4 Contoh POST API
+
+```tsx
+// src/app/api/users/route.ts
+
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { z } from 'zod';
+
+const userSchema = z.object({
+  name: z.string().min(2),
+  email: z.email(),
+});
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+
+    const validation = userSchema.safeParse(body);
+
+    if (!validation.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          errors: validation.error.flatten(),
+        },
+        { status: 422 }
+      );
+    }
+
+    const user = await db.user.create({
+      data: validation.data,
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        data: user,
+      },
+      { status: 201 }
+    );
+  } catch {
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'Internal server error',
+      },
+      { status: 500 }
+    );
+  }
+}
+```
+
+## 6.5 Dynamic API Routes
+
+Gunakan folder `[id]` untuk parameter dinamis.
+
+Contoh:
+
+```text
+src/app/api/users/[id]/route.ts
+```
+
+Implementasi Next.js modern menggunakan parameter asynchronous:
+
+```tsx
+import { NextRequest, NextResponse } from 'next/server';
+
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+export async function GET(
+  request: NextRequest,
+  { params }: RouteContext
+) {
+  const { id } = await params;
+
+  return NextResponse.json({
+    success: true,
+    userId: id,
+  });
+}
+```
+
+**PENTING:** Pada Next.js modern, `params` menggunakan Promise dan harus diakses dengan `await`. Jangan menggunakan pola synchronous `params.id` dari tutorial versi lama.
+
+## 6.6 Query Parameters
+
+Contoh request:
+
+```http
+GET /api/users?page=1&limit=10&search=adi
+```
+
+Implementasi:
+
+```tsx
+import { NextRequest, NextResponse } from 'next/server';
+
+export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url);
+
+  const page = Number(searchParams.get('page') ?? 1);
+  const limit = Number(searchParams.get('limit') ?? 10);
+  const search = searchParams.get('search') ?? '';
+
+  return NextResponse.json({
+    page,
+    limit,
+    search,
+  });
+}
+```
+
+Pastikan seluruh query parameter divalidasi dan dibatasi sesuai kebutuhan endpoint.
+
+## 6.7 Standar Response API
+
+Gunakan struktur response yang konsisten.
+
+Success:
+
+```json
+{
+  "success": true,
+  "message": "Data retrieved successfully",
+  "data": {}
+}
+```
+
+Error:
+
+```json
+{
+  "success": false,
+  "message": "Validation failed",
+  "errors": {}
+}
+```
+
+Gunakan HTTP status code yang sesuai:
+
+| Status | Keterangan |
+|---|---|
+| 200 | OK |
+| 201 | Created |
+| 204 | No Content |
+| 400 | Bad Request |
+| 401 | Unauthorized |
+| 403 | Forbidden |
+| 404 | Not Found |
+| 409 | Conflict |
+| 422 | Validation Error |
+| 429 | Too Many Requests |
+| 500 | Internal Server Error |
+
+Jangan mengirim stack trace, database credentials, atau informasi internal server ke response publik.
+
+# 7. SERVER ACTIONS
+
+Server Actions dapat digunakan untuk operasi mutasi data yang terintegrasi langsung dengan UI.
+
+Contoh penggunaan:
+- Submit formulir.
+- Membuat data.
+- Memperbarui profil.
+- Menghapus record.
+- Memproses perubahan data internal.
+
+Contoh:
+
+```tsx
+'use server';
+
+import { revalidatePath } from 'next/cache';
+
+export async function updateProfile(formData: FormData) {
+  const name = formData.get('name');
+
+  // Validasi input.
+  // Periksa autentikasi dan otorisasi.
+  // Proses update database.
+
+  revalidatePath('/profile');
+}
+```
+
+Ketentuan:
+- Server Actions bukan pengganti universal Route Handlers.
+- Setiap Server Action harus melakukan validasi input.
+- Setiap operasi harus memeriksa autentikasi dan otorisasi.
+- Jangan menganggap Server Action hanya dapat dipanggil oleh UI sendiri.
+- Gunakan Route Handlers untuk REST API, integrasi eksternal, webhook, dan endpoint yang perlu diakses melalui HTTP.
+
+# 8. DATA FETCHING
+
+Gunakan pendekatan pengambilan data berdasarkan kebutuhan.
+
+## 8.1 Server-side Fetching
+
+Prioritaskan pengambilan data melalui Server Component.
+
+```tsx
+export default async function PostsPage() {
+  const response = await fetch(
+    'https://example.com/api/posts'
+  );
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch posts');
+  }
+
+  const posts = await response.json();
+
+  return (
+    <div>
+      {posts.map((post: { id: number; title: string }) => (
+        <div key={post.id}>{post.title}</div>
+      ))}
+    </div>
+  );
+}
+```
+
+## 8.2 Direct Database Access
+
+Jika aplikasi memiliki database internal, Server Component dapat mengakses database secara langsung.
+
+Tidak perlu membuat API internal hanya untuk kemudian dipanggil kembali oleh Server Component yang sama.
+
+Contoh alur yang tidak direkomendasikan:
+
+```text
+Server Component
+      |
+      v
+Internal API
+      |
+      v
+Database
+```
+
+Pendekatan yang lebih efisien:
+
+```text
+Server Component
+      |
+      v
+Database
+```
+
+## 8.3 Client-side Fetching
+
+Gunakan client-side fetching ketika memang diperlukan, seperti:
+- Data yang diperbarui secara interaktif.
+- Live search.
+- Infinite scrolling.
+- Dashboard dengan refresh berkala.
+- Data yang berubah tanpa navigasi halaman.
+
+Gunakan library seperti SWR atau TanStack Query jika kebutuhan pengelolaan server state cukup kompleks.
+
+# 9. CACHING DAN REVALIDATION
+
+Caching harus ditentukan berdasarkan karakteristik data.
+
+Jangan mengasumsikan seluruh request `fetch()` otomatis memiliki perilaku caching yang sama seperti versi Next.js lama.
+
+Ketentuan:
+
+1. Tentukan apakah data boleh di-cache.
+2. Gunakan strategi revalidation sesuai kebutuhan.
+3. Gunakan `revalidatePath()` untuk memperbarui cache berdasarkan route.
+4. Gunakan `revalidateTag()` untuk memperbarui cache berdasarkan tag.
+5. Gunakan `cache: 'no-store'` untuk data yang wajib selalu diambil ulang.
+6. Jangan melakukan caching terhadap data sensitif pengguna secara tidak aman.
+7. Pastikan data antar-user tidak tercampur.
+
+Contoh:
+
+```tsx
+const response = await fetch(url, {
+  cache: 'no-store',
+});
+```
+
+Contoh revalidation:
+
+```tsx
+import { revalidatePath } from 'next/cache';
+
+revalidatePath('/dashboard');
+```
+
+Periksa dokumentasi caching Next.js 16, terutama apabila mengaktifkan konfigurasi `cacheComponents` atau menggunakan fitur caching terbaru.
+
+# 10. AUTHENTICATION DAN AUTHORIZATION
+
+Sistem autentikasi wajib berjalan di server.
+
+Standar implementasi:
+
+- Gunakan session yang aman.
+- Gunakan HttpOnly Cookie untuk session berbasis cookie.
+- Terapkan Secure Cookie pada production melalui HTTPS.
+- Atur SameSite sesuai kebutuhan keamanan.
+- Validasi session pada setiap operasi yang membutuhkan autentikasi.
+- Implementasikan role-based access control jika diperlukan.
+- Pisahkan authentication dan authorization.
+
+Contoh konsep:
+
+```text
+Client Request
+      |
+      v
+Authentication Check
+      |
+      v
+Authorization Check
+      |
+      v
+Business Logic
+      |
+      v
+Database
+```
+
+Jangan hanya mengandalkan Proxy untuk melindungi resource.
+
+Setiap Route Handler dan Server Action yang sensitif tetap wajib memverifikasi identitas serta hak akses pengguna.
+
+# 11. PROXY — NEXT.JS 16
+
+Pada Next.js 16, konvensi `middleware.ts` telah digantikan oleh `proxy.ts`.
+
+Contoh:
+
+```text
+src/
+├── app/
+│   └── ...
+└── proxy.ts
+```
+
+Gunakan Proxy untuk kebutuhan seperti:
+- Redirect.
+- Pemeriksaan awal request.
+- Rewrite URL.
+- Pemeriksaan awal session.
+- Pengaturan request berdasarkan path.
+
+Contoh:
+
+```tsx
+// src/proxy.ts
+
+import { NextRequest, NextResponse } from 'next/server';
+
+export function proxy(request: NextRequest) {
+  const session = request.cookies.get('user_session');
+
+  if (!session && request.nextUrl.pathname.startsWith('/dashboard')) {
+    return NextResponse.redirect(
+      new URL('/login', request.url)
+    );
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ['/dashboard/:path*'],
+};
+```
+
+Catatan keamanan:
+
+Proxy bukan tempat untuk meletakkan seluruh business logic autentikasi. Pemeriksaan session dan izin akses harus tetap dilakukan pada server ketika data atau operasi sensitif diakses.
+
+# 12. VALIDASI DAN ERROR HANDLING
+
+Gunakan Zod atau library validasi yang sesuai.
+
+Ketentuan:
+- Validasi data dari client.
+- Validasi body API.
+- Validasi parameter URL.
+- Validasi query parameter.
+- Tangani error database.
+- Tangani error eksternal.
+- Gunakan error boundary untuk UI.
+- Jangan menampilkan error internal kepada pengguna.
+
+Gunakan file:
+- `error.tsx`
+- `global-error.tsx`
+- `not-found.tsx`
+- `loading.tsx`
+
+Contoh error boundary:
+
+```tsx
+'use client';
+
+export default function ErrorPage({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  return (
+    <div>
+      <h2>Something went wrong!</h2>
+      <button onClick={() => reset()}>
+        Try again
+      </button>
+    </div>
+  );
+}
+```
+
+# 13. DATABASE INTEGRATION
+
+Database hanya boleh diakses melalui environment server.
+
+Standar:
+- Gunakan ORM atau database client sesuai kebutuhan.
+- Jangan mengekspos connection string ke browser.
+- Gunakan connection pooling sesuai kebutuhan deployment.
+- Hindari membuat koneksi database baru pada setiap request tanpa pengelolaan yang tepat.
+- Gunakan transaksi untuk operasi yang membutuhkan konsistensi.
+- Implementasikan pagination untuk data berukuran besar.
+
+Contoh environment:
+
+```env
+DATABASE_URL="your_database_connection"
+```
+
+Gunakan prefix `NEXT_PUBLIC_` hanya untuk environment variable yang memang aman diekspos ke browser.
+
+# 14. SECURITY STANDARDS
+
+Seluruh implementasi wajib mempertimbangkan:
+
+1. SQL Injection.
+2. Cross-Site Scripting (XSS).
+3. Cross-Site Request Forgery (CSRF).
+4. Broken Authentication.
+5. Broken Access Control.
+6. Rate Limiting.
+7. Input Validation.
+8. Secure Cookie.
+9. Secret Management.
+10. Webhook Signature Verification.
+
+Ketentuan tambahan:
+
+- Jangan menyimpan password dalam plaintext.
+- Gunakan password hashing yang sesuai.
+- Jangan mengirim token rahasia ke browser.
+- Jangan mempercayai ID pengguna yang dikirim client tanpa pemeriksaan.
+- Terapkan rate limiting untuk endpoint sensitif.
+- Validasi signature webhook sebelum memproses payload.
+- Jangan menganggap endpoint API aman hanya karena tidak ditampilkan di UI.
+
+# 15. PERFORMANCE OPTIMIZATION
+
+Gunakan fitur bawaan Next.js untuk optimasi.
+
+### Image Optimization
+
+Gunakan `next/image` untuk gambar yang memerlukan optimasi.
+
+### Font Optimization
+
+Gunakan `next/font` untuk pengelolaan font.
+
+### Navigation
+
+Gunakan `next/link` untuk navigasi internal.
+
+### Code Splitting
+
+Gunakan dynamic import jika komponen memiliki ukuran besar dan tidak perlu dimuat langsung.
+
+### Rendering
+
+- Hindari penggunaan Client Component berlebihan.
+- Hindari request waterfall.
+- Gunakan parallel fetching jika beberapa request tidak saling bergantung.
+- Gunakan Suspense untuk streaming jika sesuai.
+- Hindari rendering ulang yang tidak diperlukan.
+
+# 16. ENVIRONMENT DAN CONFIGURATION
+
+Pisahkan konfigurasi berdasarkan environment:
+
+```text
+.env
+.env.local
+.env.development
+.env.production
+.env.example
+```
+
+Pastikan file rahasia tidak masuk repository.
+
+Gunakan `next.config.ts` untuk konfigurasi Next.js.
+
+Jangan mengubah konfigurasi eksperimental tanpa alasan yang jelas dan dokumentasi yang mendukung.
+
+# 17. DEVELOPMENT COMMANDS
+
+Perintah dasar:
+
+```bash
+# Membuat project
+npx create-next-app@latest my-app
+
+# Menjalankan development
+npm run dev
+
+# Build production
+npm run build
+
+# Menjalankan production
+npm run start
+
+# Pemeriksaan kode
+npx tsc --noEmit
+```
+
+Gunakan lockfile dan versi dependency yang konsisten.
+
+Untuk production, gunakan versi stable yang sudah diuji, bukan sekadar mengandalkan tag `latest` setiap kali deployment.
+
+# 18. API DEVELOPMENT RULES
+
+Setiap API endpoint harus mengikuti standar berikut:
+
+- Menggunakan Route Handler.
+- Memiliki HTTP method yang sesuai.
+- Memvalidasi input.
+- Memeriksa autentikasi jika diperlukan.
+- Memeriksa authorization.
+- Menggunakan response format konsisten.
+- Menggunakan status code yang benar.
+- Memiliki error handling.
+- Memiliki proteksi terhadap penyalahgunaan endpoint.
+- Tidak mengekspos informasi sensitif.
+- Memiliki dokumentasi endpoint jika API digunakan pihak eksternal.
+
+Contoh standar dokumentasi:
+
+```text
+POST /api/users
+
+Request:
+{
+  "name": "John",
+  "email": "john@example.com"
+}
+
+Response:
+{
+  "success": true,
+  "data": {
+    "id": "123"
+  }
+}
+```
+
+# 19. HAL YANG DILARANG
+
+Jangan melakukan hal berikut:
+
+1. Menggunakan Pages Router sebagai arsitektur utama proyek baru.
+2. Membuat API baru menggunakan `pages/api`.
+3. Menggunakan `getServerSideProps` pada App Router.
+4. Menggunakan `getStaticProps` pada App Router.
+5. Menggunakan `getInitialProps` sebagai pola pengambilan data.
+6. Mengakses `window` atau `document` langsung dalam Server Component.
+7. Menggunakan `'use client'` pada seluruh aplikasi.
+8. Mengakses database langsung dari Client Component.
+9. Menyimpan secret di dalam source code.
+10. Mengandalkan validasi frontend sebagai satu-satunya validasi.
+11. Menganggap Proxy sebagai satu-satunya mekanisme authorization.
+12. Menggunakan pola synchronous `params` dari tutorial lama.
+13. Menggunakan API deprecated tanpa alasan kompatibilitas.
+14. Membuat endpoint internal yang tidak diperlukan hanya untuk komunikasi antarkomponen server.
+15. Menonaktifkan TypeScript checking hanya untuk menghilangkan error build tanpa memperbaiki akar masalah.
+
+# 20. WORKFLOW PENGEMBANGAN
+
+Setiap fitur baru harus melalui tahapan:
+
+**Tahap 1 — Analisis**
+- Pahami kebutuhan fitur.
+- Identifikasi halaman.
+- Identifikasi endpoint API.
+- Identifikasi kebutuhan database.
+- Tentukan komponen Server dan Client.
+
+**Tahap 2 — Perancangan**
+- Tentukan struktur folder.
+- Tentukan routing.
+- Tentukan request dan response API.
+- Tentukan validasi.
+- Tentukan autentikasi dan otorisasi.
+
+**Tahap 3 — Implementasi**
+- Buat halaman App Router.
+- Buat komponen UI.
+- Buat Route Handlers jika diperlukan.
+- Implementasikan database.
+- Implementasikan validasi.
+- Implementasikan error handling.
+
+**Tahap 4 — Testing**
+- Uji seluruh halaman.
+- Uji seluruh endpoint.
+- Uji validasi input.
+- Uji autentikasi.
+- Uji otorisasi.
+- Uji skenario error.
+- Uji responsivitas UI.
+
+**Tahap 5 — Production**
+- Jalankan TypeScript checking.
+- Jalankan linting.
+- Jalankan production build.
+- Periksa environment variable.
+- Periksa keamanan endpoint.
+- Lakukan deployment.
+
+# 21. ACCEPTANCE CRITERIA
+
+Implementasi dianggap memenuhi standar apabila:
+
+- [ ] Menggunakan Next.js 16.x stable.
+- [ ] Menggunakan App Router.
+- [ ] Menggunakan TypeScript.
+- [ ] Seluruh API baru menggunakan Route Handlers.
+- [ ] Tidak mencampur Pages Router tanpa alasan yang jelas.
+- [ ] Menggunakan Server Component secara default.
+- [ ] Client Component hanya digunakan sesuai kebutuhan.
+- [ ] Data fetching dilakukan dengan pendekatan yang efisien.
+- [ ] Dynamic route menggunakan pola asynchronous params.
+- [ ] API mempunyai validasi dan error handling.
+- [ ] Authentication dan authorization berjalan di server.
+- [ ] Tidak ada secret yang terekspos ke browser.
+- [ ] Tidak ada TypeScript error.
+- [ ] Production build berhasil.
+- [ ] Struktur kode mudah dipahami dan dipelihara.
+
+# 22. REFERENSI RESMI
+
+Seluruh implementasi harus mengacu pada dokumentasi resmi berikut:
+
+1. Next.js Documentation  
+   https://nextjs.org/docs
+
+2. App Router  
+   https://nextjs.org/docs/app
+
+3. Getting Started  
+   https://nextjs.org/docs/app/getting-started
+
+4. File Conventions  
+   https://nextjs.org/docs/app/api-reference/file-conventions
+
+5. Route Handlers  
+   https://nextjs.org/docs/app/api-reference/file-conventions/route
+
+6. Server and Client Components  
+   https://nextjs.org/docs/app/getting-started/server-and-client-components
+
+7. Data Fetching  
+   https://nextjs.org/docs/app/getting-started/fetching-data
+
+8. Updating Data / Server Actions  
+   https://nextjs.org/docs/app/getting-started/updating-data
+
+9. Authentication  
+   https://nextjs.org/docs/app/guides/authentication
+
+10. Proxy  
+    https://nextjs.org/docs/app/api-reference/file-conventions/proxy
+
+11. Caching  
+    https://nextjs.org/docs/app/guides/caching
+
+12. Next.js Support Policy  
+    https://nextjs.org/support-policy
+
+---
+
+# 23. INSTRUKSI KHUSUS UNTUK AI CODING AGENT
+
+Jika dokumen ini digunakan sebagai pedoman oleh AI Coding Agent, ikuti instruksi berikut:
+
+1. Sebelum membuat atau mengubah kode, identifikasi versi Next.js yang digunakan oleh project.
+2. Jangan mengasumsikan API dari versi lama masih berlaku.
+3. Periksa dokumentasi resmi Next.js untuk API yang belum dikenal.
+4. Gunakan App Router sebagai standar routing.
+5. Gunakan Route Handlers untuk REST API.
+6. Jangan membuat abstraksi atau arsitektur berlebihan.
+7. Pertahankan struktur dan konvensi project yang sudah ada jika masih sesuai standar.
+8. Jangan mengubah dependency atau konfigurasi tanpa kebutuhan.
+9. Jangan melakukan downgrade framework hanya untuk mengatasi kesalahan implementasi.
+10. Jangan mengabaikan TypeScript error.
+11. Jangan memberikan kode yang menggunakan API deprecated.
+12. Pastikan setiap kode yang dihasilkan kompatibel dengan versi Next.js yang digunakan.
+
+**Prioritas utama:**
+- Correctness
+- Security
+- Maintainability
+- Performance
+- Simplicity
+- Compatibility
+
+**Hasil akhir yang diharapkan:** Aplikasi Next.js modern yang menggunakan App Router dan Route Handlers secara benar, aman, efisien, terstruktur, dan siap dikembangkan untuk kebutuhan production.
+
+**END OF DOCUMENT**
